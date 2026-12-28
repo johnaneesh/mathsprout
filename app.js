@@ -1,15 +1,18 @@
 // ===== Storage =====
 const Store = {
+  _mem: {},
+  _get(k) { try { return localStorage.getItem(k); } catch { return this._mem[k] || null; } },
+  _set(k, v) { try { localStorage.setItem(k, v); } catch { this._mem[k] = v; } },
   get(skill) {
     return {
-      total: parseInt(localStorage.getItem(`total_${skill}`) || '0', 10),
-      correct: parseInt(localStorage.getItem(`correct_${skill}`) || '0', 10),
+      total: parseInt(this._get('total_' + skill) || '0', 10),
+      correct: parseInt(this._get('correct_' + skill) || '0', 10),
     };
   },
   record(skill, ok) {
     const s = this.get(skill);
-    localStorage.setItem(`total_${skill}`, String(s.total + 1));
-    if (ok) localStorage.setItem(`correct_${skill}`, String(s.correct + 1));
+    this._set('total_' + skill, String(s.total + 1));
+    if (ok) this._set('correct_' + skill, String(s.correct + 1));
   },
 };
 
