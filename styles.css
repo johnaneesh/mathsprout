@@ -1,0 +1,173 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: #f0fdfa;
+  color: #134e4a;
+  min-height: 100dvh;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px;
+  background: #0d9488;
+  color: white;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.header h1 { font-size: 18px; font-weight: 600; }
+
+.back {
+  background: rgba(255,255,255,0.2);
+  border: none;
+  color: white;
+  font-size: 20px;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.container { padding: 20px; max-width: 500px; margin: 0 auto; }
+.subtitle { text-align: center; color: #0f766e; margin-bottom: 20px; }
+.question { font-size: 26px; font-weight: bold; text-align: center; margin-bottom: 20px; }
+
+.menu { display: flex; flex-direction: column; gap: 12px; }
+
+.menu-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px;
+  background: white;
+  border: 2px solid #99f6e4;
+  border-radius: 16px;
+  cursor: pointer;
+  text-align: left;
+  font-size: 16px;
+  color: inherit;
+  transition: transform 0.1s;
+}
+.menu-card:active { transform: scale(0.98); }
+
+.menu-icon {
+  font-size: 28px;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ccfbf1;
+  border-radius: 12px;
+}
+.menu-title { font-weight: 600; font-size: 17px; }
+.menu-desc { color: #64748b; font-size: 14px; }
+
+.dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 24px;
+  padding: 20px;
+  background: white;
+  border-radius: 16px;
+  border: 2px solid #99f6e4;
+}
+
+.dot { width: 32px; height: 32px; background: #0d9488; border-radius: 50%; }
+
+.tenframe {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  padding: 20px;
+  background: white;
+  border-radius: 16px;
+  border: 2px solid #99f6e4;
+  margin: 0 auto 24px;
+  max-width: 300px;
+}
+.cell { aspect-ratio: 1; border: 2px solid #0d9488; border-radius: 50%; background: transparent; }
+.cell.filled { background: #0d9488; }
+
+.options { display: flex; justify-content: center; gap: 12px; margin-bottom: 20px; }
+
+.opt-btn {
+  width: 70px;
+  height: 70px;
+  font-size: 26px;
+  font-weight: bold;
+  background: white;
+  border: 2px solid #0d9488;
+  border-radius: 16px;
+  cursor: pointer;
+  color: #134e4a;
+  transition: transform 0.1s;
+}
+.opt-btn:active:not(:disabled) { transform: scale(0.95); }
+.opt-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.opt-btn.correct { background: #86efac; border-color: #16a34a; color: #14532d; opacity: 1; }
+.opt-btn.wrong { background: #fecaca; border-color: #dc2626; color: #7f1d1d; }
+
+.msg { text-align: center; font-size: 18px; font-weight: 600; margin-bottom: 16px; }
+.msg.ok { color: #16a34a; }
+.msg.try { color: #dc2626; }
+
+.primary, .secondary {
+  display: block;
+  width: 100%;
+  padding: 16px;
+  font-size: 18px;
+  font-weight: 600;
+  border: none;
+  border-radius: 16px;
+  cursor: pointer;
+  margin-bottom: 12px;
+}
+.primary { background: #0d9488; color: white; }
+.primary:active { background: #0f766e; }
+.secondary { background: white; color: #0d9488; border: 2px solid #0d9488; }
+
+.steps { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
+.step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: white;
+  border-radius: 12px;
+  border: 2px solid #99f6e4;
+  font-size: 17px;
+}
+.step-num {
+  width: 32px;
+  height: 32px;
+  background: #0d9488;
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  flex-shrink: 0;
+}
+
+.stats { display: flex; flex-direction: column; gap: 12px; }
+.stat {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px;
+  background: white;
+  border-radius: 12px;
+  border: 2px solid #99f6e4;
+}
+.stat-label { font-weight: 600; font-size: 16px; margin-bottom: 4px; }
+.stat-detail { font-size: 13px; color: #64748b; }
+.stat-acc { font-size: 22px; font-weight: bold; color: #0d9488; }
