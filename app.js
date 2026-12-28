@@ -933,4 +933,395 @@ function renderTricks() {
     </header>
     <main class="container">
       <p class="subtitle">See why maths tricks work — then practise.</p>
-      <div class="menu">${
+      <div class="menu">${list}</div>
+    </main>
+  `;
+}
+
+function renderTrickDetail() {
+  const app = $('#app');
+  const t = TRICKS.find((x) => x.id === S.trickId);
+  if (!t) return nav('tricks');
+
+  const steps = t.steps.map((s, i) => `
+    <div class="report-card">
+      <h3>Step ${i + 1}</h3>
+      <p style="margin-bottom:10px">${s.text}</p>
+      <div class="visual-wrap" style="margin:0">${renderVisual(s.visual)}</div>
+    </div>
+  `).join('');
+
+  app.innerHTML = `
+    <header class="header">
+      <button class="back" data-nav="tricks">←</button>
+      <h1>${t.title}</h1>
+      <span class="header-slot"></span>
+    </header>
+    <main class="container">
+      <p class="subtitle">${t.subtitle}</p>
+      ${steps}
+      <button class="primary" data-practice="${t.practiceSkill}">Practise this skill</button>
+      <button class="secondary" data-nav="tricks">More tricks</button>
+    </main>
+  `;
+}
+
+// ---------- Parent gate ----------
+function openParentGate(callback) {
+  const a = rng(6, 9);
+  const b = rng(6, 9);
+  const answer = a * b;
+  S.gateCallback = callback;
+
+  const modal = $('#modal-root');
+  modal.innerHTML = `
+    <div class="modal-backdrop" id="gate-backdrop">
+      <div class="modal">
+        <h2>Parent check</h2>
+        <p>Answer to continue.</p>
+        <div class="question" style="font-size:24px">${a} × ${b} = ?</div>
+        <div class="form-field">
+          <input id="gate-input" type="number" inputmode="numeric" placeholder="Answer" autocomplete="off">
+        </div>
+        <button class="primary" id="gate-ok">Continue</button>
+        <button class="ghost" id="gate-cancel">Cancel</button>
+      </div>
+    </div>
+  `;
+
+  const close = () => { modal.innerHTML = ''; S.gateCallback = null; };
+  $('#gate-cancel').onclick = close;
+  $('#gate-backdrop').onclick = (e) => { if (e.target.id === 'gate-backdrop') close(); };
+  $('#gate-input').focus();
+  $('#gate-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('#gate-ok').click(); });
+  $('#gate-ok').onclick = () => {
+    const v = parseInt($('#gate-input').value, 10);
+    if (v === answer) {
+      const cb = S.gateCallback;
+      close();
+      cb();
+    } else {
+      toast('Incorrect. Try again.');
+      $('#gate-input').value = '';
+      $('#gate-input').focus();
+    }
+  };
+}
+
+// ---------- Dashboard ----------
+function renderDashboard() {
+  const app = $('#app');
+  const progress = Profiles.progress(S.profileId);
+  const profile = Profiles.get(S.profileId);
+
+  // Strength = highest mastered
+  let strength = null;
+  let needsPractice = null;
+  let nextSkill = null;
+  let mostErrors = 0;
+
+  Object.keys(SKILLS).forEach((k) => {
+    const s = getSkill(progress, k);
+    if (s.mastered && !strength) strength = k;
+    const errors = s.total - s.correct;
+    if (errors > mostErrors && !s.mastered) { mostErrors = errors; needsPractice = k; }
+    if (isUnlocked(progress, k) && !s.mastered && !nextSkill) nextSkill = k;
+  });
+
+  const rows = Object.keys(SKILLS).map((k) => {
+    const s = getSkill(progress, k);
+    if (s.total === 0) return '';
+    return `
+      <div class="stat">
+        <div>
+          <div class="stat-label">${SKILLS[k].label}</div>
+          <div class="stat-detail">${s.correct}/${s.total} correct${s.mastered ? ' · mastered' : ''}</div>
+        </div>
+        <div class="stat-acc ${s.mastered ? 'mastered' : ''}">${accuracyOf(s)}%</div>
+      </div>`;
+  }).join('') || '<p class="subtitle">No attempts yet. Play a skill first.</p>';
+
+  app.innerHTML = `
+    <header class="header">
+      <button class="back" data-nav="home">←</button>
+      <h1>Parent dashboard</h1>
+      <span class="header-slot"></span>
+    </header>
+    <main class="container">
+      <p class="subtitle">${profile.name} · ${BAND_LABEL[profile.band] || ''}</p>
+
+      <div class="report-card">
+        <h3>Strength</h3>
+        <p>${strength ? SKILLS[strength].label : 'Keep playing to build a strength.'}</p>
+      </div>
+      <div class="report-card">
+        <h3>Needs practice</h3>
+        <p>${needsPractice ? SKILLS[needsPractice].label : 'No clear gap yet.'}</p>
+      </div>
+      <div class="report-card">
+        <h3>Next skill</h3>
+        <p>${nextSkill ? SKILLS[nextSkill].label : 'All unlocked skills mastered — great work!'}</p>
+      </div>
+      ${needsPractice || nextSkill ? `
+      <div class="report-card">
+        <h3>5-minute activity</h3>
+        <p>${ACTIVITIES[needsPractice || nextSkill] || 'Play a quick counting game with objects at home.'}</p>
+      </div>` : ''}
+
+      <h2 class="section-title">All skills</h2>
+      <div class="stats">${rows}</div>
+
+      <h2 class="section-title">Backup</h2>
+      <button class="secondary" id="export-btn">Export progress</button>
+      <button class="secondary" id="import-btn">Import progress</button>
+      <input type="file" id="import-file" accept="application/json" hidden>
+    </main>
+  `;
+
+  $('#export-btn').onclick = () => {
+    const all = {};
+    Profiles.list().forEach((p) => {
+      all[p.id] = { profile: p, progress: Profiles.progress(p.id) };
+    });
+    const blob = new Blob([JSON.stringify({ version: 1, exportedAt: Date.now(), data: all }, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'mathsprout-backup.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  $('#import-btn').onclick = () => $('#import-file').click();
+  $('#import-file').onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(reader.result);
+        if (!parsed.data) throw 0;
+        const existing = Profiles.list();
+        const existingIds = new Set(existing.map((p) => p.id));
+        Object.values(parsed.data).forEach((obj) => {
+          if (obj.profile && !existingIds.has(obj.profile.id)) existing.push(obj.profile);
+          if (obj.progress && obj.profile) Profiles.saveProgress(obj.profile.id, obj.progress);
+        });
+        Profiles.save(existing);
+        toast('Progress imported.');
+        render();
+      } catch {
+        toast('Could not read that file.');
+      }
+    };
+    reader.readAsText(file);
+  };
+}
+
+// ---------- Settings ----------
+function renderSettings() {
+  const app = $('#app');
+  const profiles = Profiles.list();
+  const active = Profiles.activeId();
+
+  const profileList = profiles.map((p) => `
+    <div class="stat">
+      <div>
+        <div class="stat-label">${p.name} ${p.id === active ? '(active)' : ''}</div>
+        <div class="stat-detail">${BAND_LABEL[p.band] || ''}</div>
+      </div>
+      <div style="display:flex;gap:6px">
+        ${p.id !== active ? `<button class="secondary" style="padding:8px 12px;margin:0;width:auto" data-switch="${p.id}">Switch</button>` : ''}
+        <button class="secondary" style="padding:8px 12px;margin:0;width:auto" data-remove="${p.id}">Remove</button>
+      </div>
+    </div>`).join('');
+
+  app.innerHTML = `
+    <header class="header">
+      <button class="back" data-nav="home">←</button>
+      <h1>Settings</h1>
+      <span class="header-slot"></span>
+    </header>
+    <main class="container">
+      <h2 class="section-title">Profiles</h2>
+      <div class="stats">${profileList}</div>
+      <button class="secondary" id="add-profile">Add another child</button>
+
+      <h2 class="section-title">Voice & sound</h2>
+      <div class="toggle-row">
+        <div>Read questions aloud</div>
+        <button class="toggle ${Voice.enabled ? 'on' : ''}" id="toggle-voice"></button>
+      </div>
+      <div class="toggle-row">
+        <div>Sound effects</div>
+        <button class="toggle ${Sound.enabled ? 'on' : ''}" id="toggle-sound"></button>
+      </div>
+
+      <h2 class="section-title">Privacy</h2>
+      <div class="report-card">
+        <p>This app stores progress <b>only on this device</b>. No accounts, no ads, no third-party scripts, no tracking.</p>
+      </div>
+
+      <h2 class="section-title">Danger zone</h2>
+      <button class="secondary" id="reset-all" style="border-color:var(--bad);color:var(--bad)">Reset all data</button>
+    </main>
+  `;
+
+  $$('[data-switch]').forEach((b) => b.onclick = () => {
+    Profiles.setActive(b.dataset.switch);
+    S.profileId = b.dataset.switch;
+    toast('Switched profile.');
+    render();
+  });
+
+  $$('[data-remove]').forEach((b) => b.onclick = () => {
+    if (confirm('Remove this profile and its progress?')) {
+      Profiles.remove(b.dataset.remove);
+      S.profileId = Profiles.activeId();
+      render();
+    }
+  });
+
+  $('#add-profile').onclick = () => {
+    S.screen = 'welcome';
+    render();
+  };
+
+  $('#toggle-voice').onclick = () => {
+    Voice.enabled = !Voice.enabled;
+    Store._set('ms_voice', Voice.enabled ? '1' : '0');
+    render();
+    if (Voice.enabled) Voice.speak('Voice on');
+  };
+
+  $('#toggle-sound').onclick = () => {
+    Sound.enabled = !Sound.enabled;
+    Store._set('ms_sound', Sound.enabled ? '1' : '0');
+    render();
+  };
+
+  $('#reset-all').onclick = () => {
+    if (confirm('Delete all profiles and progress on this device?')) {
+      try { localStorage.clear(); } catch {}
+      S.profileId = null;
+      S.screen = 'welcome';
+      render();
+    }
+  };
+}
+
+// ---------- Global click handler ----------
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+
+  if (btn.dataset.nav) return nav(btn.dataset.nav);
+
+  if (btn.dataset.parentGate) {
+    openParentGate(() => nav(btn.dataset.parentGate));
+    return;
+  }
+
+  if (btn.dataset.skill) {
+    Sound.init();
+    return startSession(btn.dataset.skill);
+  }
+
+  if (btn.dataset.trick) {
+    S.trickId = btn.dataset.trick;
+    return nav('trickDetail');
+  }
+
+  if (btn.dataset.practice) {
+    Sound.init();
+    return startSession(btn.dataset.practice);
+  }
+
+  // Answer option
+  if (btn.dataset.option !== undefined && S.screen === 'play') {
+    const sess = S.session;
+    if (!sess || sess.answered) return;
+    const q = sess.questions[sess.index];
+    // Compare: numeric vs string
+    let picked = btn.dataset.option;
+    const numericAnswer = typeof q.answer === 'number';
+    const parsed = numericAnswer ? Number(picked) : picked;
+    const correct = parsed === q.answer;
+
+    sess.answered = true;
+    sess.picked = parsed;
+    sess.answers.push({ correct, skill: q.skillKey });
+
+    const progress = Profiles.progress(S.profileId);
+    recordAnswer(progress, q.skillKey, correct);
+    Profiles.saveProgress(S.profileId, progress);
+
+    if (correct) { Sound.correct(); haptic(15); }
+    else { Sound.wrong(); }
+
+    return render();
+  }
+});
+
+// ---------- PWA install ----------
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  S.installPrompt = e;
+  if (S.screen === 'home') render();
+});
+
+async function doInstall() {
+  if (!S.installPrompt) return;
+  S.installPrompt.prompt();
+  const res = await S.installPrompt.userChoice;
+  if (res.outcome === 'accepted') toast('Installing...');
+  S.installPrompt = null;
+  render();
+}
+
+// iOS install hint
+function maybeShowIOSHint() {
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches;
+  const shown = Store._get('ms_ios_hint');
+  if (isIOS && !isStandalone && !shown) {
+    setTimeout(() => {
+      toast('To install: Share → Add to Home Screen');
+      Store._set('ms_ios_hint', '1');
+    }, 3000);
+  }
+}
+
+// ---------- Service worker ----------
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').then((reg) => {
+      reg.addEventListener('updatefound', () => {
+        const nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener('statechange', () => {
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+            toast('Update available — refresh to load.', 5000);
+          }
+        });
+      });
+    }).catch(() => {});
+  });
+}
+
+// ---------- Boot ----------
+(function boot() {
+  const active = Profiles.activeId();
+  if (active && Profiles.get(active)) {
+    S.profileId = active;
+    S.screen = 'home';
+  } else if (Profiles.list().length > 0) {
+    S.profileId = Profiles.list()[0].id;
+    Profiles.setActive(S.profileId);
+    S.screen = 'home';
+  } else {
+    S.screen = 'welcome';
+  }
+  render();
+  maybeShowIOSHint();
+})();
