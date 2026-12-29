@@ -1,5 +1,6 @@
 /* ============================================================
-   MathSprout — full implementation
+   MathSprout — consolidated app.js
+   Core + Mastery + Tricks + Parent Tools + Minute Math + Themes
    ============================================================ */
 
 // ---------- Utilities ----------
@@ -8,6 +9,9 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const rng = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
 const shuffle = (a) => a.slice().sort(() => Math.random() - 0.5);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[c]));
 
 // ---------- Storage (hardened) ----------
 const Store = {
@@ -15,19 +19,25 @@ const Store = {
   _get(k) { try { return localStorage.getItem(k); } catch { return this._mem[k] || null; } },
   _set(k, v) { try { localStorage.setItem(k, v); } catch { this._mem[k] = v; } },
   _del(k) { try { localStorage.removeItem(k); } catch { delete this._mem[k]; } },
-  getJSON(k, fb) { try { const v = this._get(k); return v ? JSON.parse(v) : fb; } catch { return fb; } },
+  getJSON(k, fb) {
+    try {
+      const v = this._get(k);
+      return v ? JSON.parse(v) : fb;
+    } catch { return fb; }
+  },
   setJSON(k, v) { this._set(k, JSON.stringify(v)); }
 };
+
 // ---------- Theme ----------
 const Theme = {
   LIST: [
-    { id: 'light',    label: 'Light',         hint: 'Calm teal',      swatch: '#0d9488' },
-    { id: 'sunny',    label: 'Sunny',         hint: 'Warm yellow',    swatch: '#d97706' },
-    { id: 'ocean',    label: 'Ocean',         hint: 'Cool blue',      swatch: '#2563eb' },
-    { id: 'berry',    label: 'Berry',         hint: 'Playful purple', swatch: '#9333ea' },
-    { id: 'rainbow',  label: 'Rainbow',       hint: 'Bright & fun',   swatch: '#ec4899' },
-    { id: 'night',    label: 'Night',         hint: 'Dark mode',      swatch: '#2dd4bf' },
-    { id: 'contrast', label: 'High contrast', hint: 'Max readability',swatch: '#000000' }
+    { id: 'light',    label: 'Light',         hint: 'Calm teal',       swatch: '#0d9488' },
+    { id: 'sunny',    label: 'Sunny',         hint: 'Warm yellow',     swatch: '#d97706' },
+    { id: 'ocean',    label: 'Ocean',         hint: 'Cool blue',       swatch: '#2563eb' },
+    { id: 'berry',    label: 'Berry',         hint: 'Playful purple',  swatch: '#9333ea' },
+    { id: 'rainbow',  label: 'Rainbow',       hint: 'Bright & fun',    swatch: '#ec4899' },
+    { id: 'night',    label: 'Night',         hint: 'Dark mode',       swatch: '#2dd4bf' },
+    { id: 'contrast', label: 'High contrast', hint: 'Max readability', swatch: '#000000' }
   ],
   current() {
     const id = Store._get('ms_theme') || 'light';
@@ -66,6 +76,7 @@ const Profiles = {
   remove(id) {
     this.save(this.list().filter((p) => p.id !== id));
     Store._del('progress_' + id);
+    Store._del('mm_' + id);
     if (this.activeId() === id) {
       const rest = this.list();
       this.setActive(rest[0]?.id || null);
@@ -233,7 +244,7 @@ const Generators = {
     return {
       prompt: 'Which side has more dots?',
       voice: 'Which side has more dots?',
-      visual: { type: 'compare', data: { left, right } },
+      visual: opts.fast ? { type: 'none', data: {} } : { type: 'compare', data: { left, right } },
       options: [
         { label: 'Left', value: 'left' },
         { label: 'Right', value: 'right' },
@@ -425,7 +436,7 @@ const Generators = {
     return {
       prompt: 'What fraction is shaded?',
       voice: 'What fraction is shaded?',
-      visual: { type: 'fraction', data: { numerator: numer, denominator: denom } },
+      visual: opts.fast ? { type: 'none', data: {} } : { type: 'fraction', data: { numerator: numer, denominator: denom } },
       options: optsArr.map((n) => ({ label: `${n}/${denom}`, value: n })),
       answer: numer,
       hints: [
@@ -510,7 +521,6 @@ const TRICKS = [
 ];
 
 // ---------- State ----------
-// ---------- State ----------
 const S = {
   screen: 'home',
   profileId: null,
@@ -524,6 +534,7 @@ const S = {
 // ---------- Toast ----------
 function toast(msg, ms = 2200) {
   const el = $('#toast');
+  if (!el) return;
   el.textContent = msg;
   el.hidden = false;
   clearTimeout(toast._t);
@@ -543,6 +554,7 @@ function nav(screen) {
 // ---------- Render root ----------
 function render() {
   const app = $('#app');
+  if (!app) return;
   if (!Profiles.activeId() && S.screen !== 'welcome') {
     S.screen = 'welcome';
   }
@@ -567,7 +579,6 @@ function renderWelcome() {
   const app = $('#app');
   const existing = Profiles.list();
   if (existing.length > 0) {
-    // Auto-select first if none active, then go home
     if (!Profiles.activeId()) Profiles.setActive(existing[0].id);
     S.screen = 'home';
     return render();
@@ -626,12 +637,12 @@ function renderHome() {
           <button class="btn" id="install-now">Install</button>
         </div>` : ''}
       <div class="profile-bar">
-        <div class="avatar">${profile.name[0].toUpperCase()}</div>
+        <div class="avatar">${esc(profile.name[0]?.toUpperCase() || 'K')}</div>
         <div>
-          <div class="profile-name">${profile.name}</div>
+          <div class="profile-name">${esc(profile.name)}</div>
           <div class="profile-band">${BAND_LABEL[profile.band] || 'Ages 3–5'}</div>
         </div>
-        <button class="back" style="margin-left:auto;background:var(--teal-xl);color:var(--teal-d)" data-nav="settings">⚙</button>
+        <button class="back" style="margin-left:auto;background:var(--accent-xl);color:var(--accent-d)" data-nav="settings">⚙</button>
       </div>
       <div class="menu">
         <button class="menu-card" data-nav="skills">
@@ -639,9 +650,9 @@ function renderHome() {
           <div><div class="menu-title">Practice skills</div><div class="menu-desc">Adaptive, mastery-based</div></div>
         </button>
         <button class="menu-card" data-nav="minuteSetup">
-  <span class="menu-icon">⏱</span>
-  <div><div class="menu-title">Minute math</div><div class="menu-desc">${MM.duration()}-second fluency drill</div></div>
-</button>
+          <span class="menu-icon">⏱</span>
+          <div><div class="menu-title">Minute math</div><div class="menu-desc">${MM.duration()}-second fluency drill</div></div>
+        </button>
         <button class="menu-card" data-nav="tricks">
           <span class="menu-icon">💡</span>
           <div><div class="menu-title">Trick library</div><div class="menu-desc">See why tricks work</div></div>
@@ -652,7 +663,7 @@ function renderHome() {
         </button>
         <button class="menu-card" data-nav="settings">
           <span class="menu-icon">⚙</span>
-          <div><div class="menu-title">Settings</div><div class="menu-desc">Profiles, voice, backup</div></div>
+          <div><div class="menu-title">Settings</div><div class="menu-desc">Theme, profiles, voice, backup</div></div>
         </button>
       </div>
     </main>
@@ -721,7 +732,6 @@ function startSession(skillKey) {
     if (q) questions.push(q);
   }
 
-  // Inject review questions from other skills
   Object.keys(progress).forEach((k) => {
     const s = progress[k];
     if (s.review > 0 && k !== skillKey && SKILLS[k]) {
@@ -862,6 +872,7 @@ function renderSessionEnd() {
 
 // ---------- Visual renderer ----------
 function renderVisual(visual) {
+  if (!visual) return '';
   const { type, data } = visual;
   if (type === 'none') return '';
   if (type === 'dots') {
@@ -936,6 +947,7 @@ function renderVisual(visual) {
 }
 
 function attachInteractive(visual) {
+  if (!visual || !visual.data) return;
   if (visual.type === 'dots' && visual.data.interactive) {
     $$('.dot').forEach((d) => {
       d.addEventListener('click', () => {
@@ -951,9 +963,6 @@ function attachInteractive(visual) {
 // ---------- Tricks library ----------
 function renderTricks() {
   const app = $('#app');
-  const profile = Profiles.get(S.profileId);
-  const band = profile?.band || '3-5';
-
   const list = TRICKS.map((t) => `
     <button class="menu-card" data-trick="${t.id}">
       <span class="menu-icon">💡</span>
@@ -1054,7 +1063,6 @@ function renderDashboard() {
   const progress = Profiles.progress(S.profileId);
   const profile = Profiles.get(S.profileId);
 
-  // Strength = highest mastered
   let strength = null;
   let needsPractice = null;
   let nextSkill = null;
@@ -1081,26 +1089,26 @@ function renderDashboard() {
       </div>`;
   }).join('') || '<p class="subtitle">No attempts yet. Play a skill first.</p>';
 
-   const mmData = MM.data(S.profileId);
-const mmBestRows = Object.keys(mmData.best).map((k) => {
-  const label = k === 'mixed' ? 'Mixed' : (SKILLS[k]?.label || k);
-  const b = mmData.best[k];
-  return `
-    <div class="stat">
-      <div><div class="stat-label">${label}</div><div class="stat-detail">${b.duration || 60}s drill</div></div>
-      <div class="stat-acc">${b.best}</div>
-    </div>`;
-}).join('');
+  const mmData = MM.data(S.profileId);
+  const mmBestRows = Object.keys(mmData.best).map((k) => {
+    const label = k === 'mixed' ? 'Mixed' : (SKILLS[k]?.label || k);
+    const b = mmData.best[k];
+    return `
+      <div class="stat">
+        <div><div class="stat-label">${label}</div><div class="stat-detail">${b.duration || 60}s drill</div></div>
+        <div class="stat-acc">${b.best}</div>
+      </div>`;
+  }).join('');
 
-const mmHistoryRows = mmData.history.slice(0, 5).map((h) => {
-  const label = h.skill === 'mixed' ? 'Mixed' : (SKILLS[h.skill]?.label || h.skill);
-  const when = new Date(h.at).toLocaleDateString();
-  return `
-    <div class="stat">
-      <div><div class="stat-label">${label}</div><div class="stat-detail">${h.correct} right · ${h.wrong} wrong · ${h.duration}s · ${when}</div></div>
-      <div class="stat-acc">${h.score}</div>
-    </div>`;
-}).join('');
+  const mmHistoryRows = mmData.history.slice(0, 5).map((h) => {
+    const label = h.skill === 'mixed' ? 'Mixed' : (SKILLS[h.skill]?.label || h.skill);
+    const when = new Date(h.at).toLocaleDateString();
+    return `
+      <div class="stat">
+        <div><div class="stat-label">${label}</div><div class="stat-detail">${h.correct} right · ${h.wrong} wrong · ${h.duration}s · ${when}</div></div>
+        <div class="stat-acc">${h.score}</div>
+      </div>`;
+  }).join('');
 
   app.innerHTML = `
     <header class="header">
@@ -1109,7 +1117,7 @@ const mmHistoryRows = mmData.history.slice(0, 5).map((h) => {
       <span class="header-slot"></span>
     </header>
     <main class="container">
-      <p class="subtitle">${profile.name} · ${BAND_LABEL[profile.band] || ''}</p>
+      <p class="subtitle">${esc(profile.name)} · ${BAND_LABEL[profile.band] || ''}</p>
 
       <div class="report-card">
         <h3>Strength</h3>
@@ -1131,10 +1139,11 @@ const mmHistoryRows = mmData.history.slice(0, 5).map((h) => {
 
       <h2 class="section-title">All skills</h2>
       <div class="stats">${rows}</div>
+
       <h2 class="section-title">Minute math — personal bests</h2>
-<div class="stats">${mmBestRows || '<p class="subtitle">No minute math sessions yet.</p>'}</div>
-<h2 class="section-title" style="font-size:13px">Recent sessions</h2>
-<div class="stats">${mmHistoryRows || '<p class="subtitle">—</p>'}</div>
+      <div class="stats">${mmBestRows || '<p class="subtitle">No minute math sessions yet.</p>'}</div>
+      <h2 class="section-title" style="font-size:13px">Recent sessions</h2>
+      <div class="stats">${mmHistoryRows || '<p class="subtitle">—</p>'}</div>
 
       <h2 class="section-title">Backup</h2>
       <button class="secondary" id="export-btn">Export progress</button>
@@ -1193,7 +1202,7 @@ function renderSettings() {
   const profileList = profiles.map((p) => `
     <div class="stat">
       <div>
-        <div class="stat-label">${p.name} ${p.id === active ? '(active)' : ''}</div>
+        <div class="stat-label">${esc(p.name)} ${p.id === active ? '(active)' : ''}</div>
         <div class="stat-detail">${BAND_LABEL[p.band] || ''}</div>
       </div>
       <div style="display:flex;gap:6px">
@@ -1212,15 +1221,16 @@ function renderSettings() {
       <h2 class="section-title">Profiles</h2>
       <div class="stats">${profileList}</div>
       <button class="secondary" id="add-profile">Add another child</button>
+
       <h2 class="section-title">Theme</h2>
-<div class="theme-grid">
-  ${Theme.LIST.map((t) => `
-    <button class="theme-pill ${Theme.current() === t.id ? 'selected' : ''}" data-theme-id="${t.id}">
-      <span class="theme-swatch" style="background:${t.swatch}"></span>
-      <span class="theme-name">${t.label}</span>
-      <span class="theme-hint">${t.hint}</span>
-    </button>`).join('')}
-</div>
+      <div class="theme-grid">
+        ${Theme.LIST.map((t) => `
+          <button class="theme-pill ${Theme.current() === t.id ? 'selected' : ''}" data-theme-id="${t.id}">
+            <span class="theme-swatch" style="background:${t.swatch}"></span>
+            <span class="theme-name">${t.label}</span>
+            <span class="theme-hint">${t.hint}</span>
+          </button>`).join('')}
+      </div>
 
       <h2 class="section-title">Voice & sound</h2>
       <div class="toggle-row">
@@ -1231,10 +1241,11 @@ function renderSettings() {
         <div>Sound effects</div>
         <button class="toggle ${Sound.enabled ? 'on' : ''}" id="toggle-sound"></button>
       </div>
+
       <h2 class="section-title">Minute math timer</h2>
-<div class="band-pills" id="mm-duration-pills">
-  ${MM.DURATIONS.map((d) => `<button class="band-pill ${MM.duration() === d ? 'selected' : ''}" data-mm-duration="${d}">${d}s</button>`).join('')}
-</div>
+      <div class="band-pills" id="mm-duration-pills">
+        ${MM.DURATIONS.map((d) => `<button class="band-pill ${MM.duration() === d ? 'selected' : ''}" data-mm-duration="${d}">${d}s</button>`).join('')}
+      </div>
 
       <h2 class="section-title">Privacy</h2>
       <div class="report-card">
@@ -1265,11 +1276,12 @@ function renderSettings() {
     S.screen = 'welcome';
     render();
   };
-   $$('[data-theme-id]').forEach((b) => b.onclick = () => {
-  Theme.set(b.dataset.themeId);
-  render();
-  toast('Theme: ' + (Theme.LIST.find((t) => t.id === b.dataset.themeId)?.label || ''));
-});
+
+  $$('[data-theme-id]').forEach((b) => b.onclick = () => {
+    Theme.set(b.dataset.themeId);
+    render();
+    toast('Theme: ' + (Theme.LIST.find((t) => t.id === b.dataset.themeId)?.label || ''));
+  });
 
   $('#toggle-voice').onclick = () => {
     Voice.enabled = !Voice.enabled;
@@ -1283,11 +1295,12 @@ function renderSettings() {
     Store._set('ms_sound', Sound.enabled ? '1' : '0');
     render();
   };
-   $$('[data-mm-duration]').forEach((b) => b.onclick = () => {
-  Store._set('ms_mm_duration', b.dataset.mmDuration);
-  render();
-  toast('Timer set to ' + b.dataset.mmDuration + 's');
-});
+
+  $$('[data-mm-duration]').forEach((b) => b.onclick = () => {
+    Store._set('ms_mm_duration', b.dataset.mmDuration);
+    render();
+    toast('Timer set to ' + b.dataset.mmDuration + 's');
+  });
 
   $('#reset-all').onclick = () => {
     if (confirm('Delete all profiles and progress on this device?')) {
@@ -1299,148 +1312,9 @@ function renderSettings() {
   };
 }
 
-// ---------- Global click handler ----------
-document.addEventListener('click', (e) => {
-  const btn = e.target.closest('button');
-  if (!btn) return;
-
-  if (btn.dataset.nav) return nav(btn.dataset.nav);
-
-  if (btn.dataset.parentGate) {
-    openParentGate(() => nav(btn.dataset.parentGate));
-    return;
-  }
-
-  if (btn.dataset.skill) {
-    Sound.init();
-    return startSession(btn.dataset.skill);
-  }
-
-  if (btn.dataset.trick) {
-    S.trickId = btn.dataset.trick;
-    return nav('trickDetail');
-  }
-
-  if (btn.dataset.practice) {
-    Sound.init();
-    return startSession(btn.dataset.practice);
-  }
-   if (btn.dataset.mmSkill) {
-  Sound.init();
-  return startMinuteMath(btn.dataset.mmSkill);
-}
-
-if (btn.dataset.mmOption !== undefined && S.screen === 'minutePlay') {
-  const sess = MMSession;
-  if (!sess || sess.locked || sess.ended) return;
-  const q = sess.q;
-  const pickedRaw = btn.dataset.mmOption;
-  const parsed = typeof q.answer === 'number' ? Number(pickedRaw) : pickedRaw;
-  const correct = parsed === q.answer;
-
-  sess.locked = true;
-  sess.currentPicked = parsed;
-  sess.answered++;
-  if (correct) {
-    sess.correct++;
-    sess.streak++;
-    sess.bestStreak = Math.max(sess.bestStreak, sess.streak);
-    Sound.correct();
-    haptic(12);
-  } else {
-    sess.wrong++;
-    sess.streak = 0;
-    Sound.wrong();
-  }
-
-  const progress = Profiles.progress(S.profileId);
-  recordMinuteAnswer(progress, q.skillKey, correct);
-  Profiles.saveProgress(S.profileId, progress);
-
-  render();
-
-  setTimeout(() => {
-    if (!MMSession || MMSession.ended) return;
-    mmNextQuestion();
-    render();
-  }, 320);
-  return;
-}
-
-  // Answer option
-  if (btn.dataset.option !== undefined && S.screen === 'play') {
-    const sess = S.session;
-    if (!sess || sess.answered) return;
-    const q = sess.questions[sess.index];
-    // Compare: numeric vs string
-    let picked = btn.dataset.option;
-    const numericAnswer = typeof q.answer === 'number';
-    const parsed = numericAnswer ? Number(picked) : picked;
-    const correct = parsed === q.answer;
-
-    sess.answered = true;
-    sess.picked = parsed;
-    sess.answers.push({ correct, skill: q.skillKey });
-
-    const progress = Profiles.progress(S.profileId);
-    recordAnswer(progress, q.skillKey, correct);
-    Profiles.saveProgress(S.profileId, progress);
-
-    if (correct) { Sound.correct(); haptic(15); }
-    else { Sound.wrong(); }
-
-    return render();
-  }
-});
-
-// ---------- PWA install ----------
-window.addEventListener('beforeinstallprompt', (e) => {
-  e.preventDefault();
-  S.installPrompt = e;
-  if (S.screen === 'home') render();
-});
-
-async function doInstall() {
-  if (!S.installPrompt) return;
-  S.installPrompt.prompt();
-  const res = await S.installPrompt.userChoice;
-  if (res.outcome === 'accepted') toast('Installing...');
-  S.installPrompt = null;
-  render();
-}
-
-// iOS install hint
-function maybeShowIOSHint() {
-  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-  const isStandalone = window.matchMedia('(display-mode: standalone)').matches;
-  const shown = Store._get('ms_ios_hint');
-  if (isIOS && !isStandalone && !shown) {
-    setTimeout(() => {
-      toast('To install: Share → Add to Home Screen');
-      Store._set('ms_ios_hint', '1');
-    }, 3000);
-  }
-}
-
-// ---------- Service worker ----------
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js').then((reg) => {
-      reg.addEventListener('updatefound', () => {
-        const nw = reg.installing;
-        if (!nw) return;
-        nw.addEventListener('statechange', () => {
-          if (nw.state === 'installed' && navigator.serviceWorker.controller) {
-            toast('Update available — refresh to load.', 5000);
-          }
-        });
-      });
-    }).catch(() => {});
-  });
-}
-   /* ============================================================
-   Minute Math
-   ============================================================ */
+// ============================================================
+// Minute Math
+// ============================================================
 
 const MM = {
   DURATIONS: [30, 60, 120],
@@ -1503,6 +1377,7 @@ function mmPickSkill() {
 }
 
 function mmNextQuestion() {
+  if (!MMSession) return;
   const skillKey = mmPickSkill();
   MMSession.q = generateQuestion(skillKey, { fast: true });
   MMSession.locked = false;
@@ -1728,9 +1603,146 @@ function renderMinuteEnd() {
   $('#mm-again')?.addEventListener('click', () => startMinuteMath(MMSession.skillKey));
 }
 
+// ---------- Global click handler ----------
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+
+  if (btn.dataset.nav) return nav(btn.dataset.nav);
+
+  if (btn.dataset.parentGate) {
+    openParentGate(() => nav(btn.dataset.parentGate));
+    return;
+  }
+
+  if (btn.dataset.skill) {
+    Sound.init();
+    return startSession(btn.dataset.skill);
+  }
+
+  if (btn.dataset.trick) {
+    S.trickId = btn.dataset.trick;
+    return nav('trickDetail');
+  }
+
+  if (btn.dataset.practice) {
+    Sound.init();
+    return startSession(btn.dataset.practice);
+  }
+
+  if (btn.dataset.mmSkill) {
+    Sound.init();
+    return startMinuteMath(btn.dataset.mmSkill);
+  }
+
+  if (btn.dataset.mmOption !== undefined && S.screen === 'minutePlay') {
+    const sess = MMSession;
+    if (!sess || sess.locked || sess.ended) return;
+    const q = sess.q;
+    const pickedRaw = btn.dataset.mmOption;
+    const parsed = typeof q.answer === 'number' ? Number(pickedRaw) : pickedRaw;
+    const correct = parsed === q.answer;
+
+    sess.locked = true;
+    sess.currentPicked = parsed;
+    sess.answered++;
+    if (correct) {
+      sess.correct++;
+      sess.streak++;
+      sess.bestStreak = Math.max(sess.bestStreak, sess.streak);
+      Sound.correct();
+      haptic(12);
+    } else {
+      sess.wrong++;
+      sess.streak = 0;
+      Sound.wrong();
+    }
+
+    const progress = Profiles.progress(S.profileId);
+    recordMinuteAnswer(progress, q.skillKey, correct);
+    Profiles.saveProgress(S.profileId, progress);
+
+    render();
+
+    setTimeout(() => {
+      if (!MMSession || MMSession.ended) return;
+      mmNextQuestion();
+      render();
+    }, 320);
+    return;
+  }
+
+  if (btn.dataset.option !== undefined && S.screen === 'play') {
+    const sess = S.session;
+    if (!sess || sess.answered) return;
+    const q = sess.questions[sess.index];
+    let picked = btn.dataset.option;
+    const numericAnswer = typeof q.answer === 'number';
+    const parsed = numericAnswer ? Number(picked) : picked;
+    const correct = parsed === q.answer;
+
+    sess.answered = true;
+    sess.picked = parsed;
+    sess.answers.push({ correct, skill: q.skillKey });
+
+    const progress = Profiles.progress(S.profileId);
+    recordAnswer(progress, q.skillKey, correct);
+    Profiles.saveProgress(S.profileId, progress);
+
+    if (correct) { Sound.correct(); haptic(15); }
+    else { Sound.wrong(); }
+
+    return render();
+  }
+});
+
+// ---------- PWA install ----------
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  S.installPrompt = e;
+  if (S.screen === 'home') render();
+});
+
+async function doInstall() {
+  if (!S.installPrompt) return;
+  S.installPrompt.prompt();
+  const res = await S.installPrompt.userChoice;
+  if (res.outcome === 'accepted') toast('Installing...');
+  S.installPrompt = null;
+  render();
+}
+
+function maybeShowIOSHint() {
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches;
+  const shown = Store._get('ms_ios_hint');
+  if (isIOS && !isStandalone && !shown) {
+    setTimeout(() => {
+      toast('To install: Share → Add to Home Screen');
+      Store._set('ms_ios_hint', '1');
+    }, 3000);
+  }
+}
+
+// ---------- Service worker ----------
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').then((reg) => {
+      reg.addEventListener('updatefound', () => {
+        const nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener('statechange', () => {
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+            toast('Update available — refresh to load.', 5000);
+          }
+        });
+      });
+    }).catch(() => {});
+  });
+}
+
 // ---------- Boot ----------
 (function boot() {
-  (function boot() {
   Theme.apply(Theme.current());
   const active = Profiles.activeId();
   if (active && Profiles.get(active)) {
