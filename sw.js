@@ -1,4 +1,4 @@
-const CACHE = 'mathsprout-v8';
+const CACHE = 'mathsprout-v9';
 const ASSETS = [
   './',
   './index.html',
