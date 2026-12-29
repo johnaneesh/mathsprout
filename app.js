@@ -176,29 +176,29 @@ function numOptions(answer, min, max, count = 3) {
 
 // ---------- Question generators ----------
 const Generators = {
-  count_1_5() {
+  count_1_5(opts = {}) {
     const target = rng(1, 5);
     return {
       prompt: 'How many dots?',
       voice: 'How many dots?',
-      visual: { type: 'dots', data: { count: target, interactive: true } },
+      visual: { type: 'dots', data: { count: target, interactive: !opts.fast } },
       options: numOptions(target, 1, 5),
       answer: target,
       hints: ['Tap each dot to count them.', `Count slowly: 1, 2, ... ${target}.`, `There are ${target} dots.`]
     };
   },
-  count_6_10() {
+  count_6_10(opts = {}) {
     const target = rng(6, 10);
     return {
       prompt: 'How many dots?',
       voice: 'How many dots?',
-      visual: { type: 'dots', data: { count: target, interactive: true } },
+      visual: { type: 'dots', data: { count: target, interactive: !opts.fast } },
       options: numOptions(target, 5, 10),
       answer: target,
       hints: ['Tap each dot to count them.', 'Count in two groups of five.', `There are ${target} dots.`]
     };
   },
-  compare_5() {
+  compare_5(opts = {}) {
     const left = rng(1, 5);
     let right = rng(1, 5);
     if (left === right && Math.random() < 0.6) right = rng(1, 5);
@@ -216,7 +216,7 @@ const Generators = {
       hints: ['Count each side.', 'Which side has more dots?', `The ${answer} side has more.`]
     };
   },
-  bonds_5() {
+  bonds_5(opts = {}) {
     const a = rng(0, 5);
     const answer = 5 - a;
     return {
@@ -228,7 +228,7 @@ const Generators = {
       hints: ['Count the empty spaces.', 'How many empty spaces?', `${a} + ${answer} = 5.`]
     };
   },
-  bonds_10() {
+  bonds_10(opts = {}) {
     const a = rng(1, 9);
     const answer = 10 - a;
     return {
@@ -240,7 +240,7 @@ const Generators = {
       hints: ['Count the empty spaces.', 'How many empty spaces?', `${a} + ${answer} = 10.`]
     };
   },
-  make_10() {
+  make_10(opts = {}) {
     const a = rng(6, 9);
     const b = rng(5, 9);
     const need = 10 - a;
@@ -249,7 +249,7 @@ const Generators = {
     return {
       prompt: `${a} + ${b} = ?`,
       voice: `${a} plus ${b}`,
-      visual: { type: 'make10', data: { a, b } },
+      visual: opts.fast ? { type: 'none', data: {} } : { type: 'make10', data: { a, b } },
       options: numOptions(answer, 10, 20, 4),
       answer,
       hints: [
@@ -259,45 +259,45 @@ const Generators = {
       ]
     };
   },
-  doubles_10() {
+  doubles_10(opts = {}) {
     const a = rng(1, 5);
     const answer = a + a;
     return {
       prompt: `${a} + ${a} = ?`,
       voice: `${a} plus ${a}`,
-      visual: { type: 'compare', data: { left: a, right: a } },
+      visual: opts.fast ? { type: 'none', data: {} } : { type: 'compare', data: { left: a, right: a } },
       options: numOptions(answer, 2, 10),
       answer,
       hints: ['Double means two equal groups.', `Count ${a} and ${a} together.`, `${a} + ${a} = ${answer}.`]
     };
   },
-  near_doubles() {
+  near_doubles(opts = {}) {
     const a = rng(2, 5);
     const b = a + 1;
     const answer = a + b;
     return {
       prompt: `${a} + ${b} = ?`,
       voice: `${a} plus ${b}`,
-      visual: { type: 'compare', data: { left: a, right: b } },
+      visual: opts.fast ? { type: 'none', data: {} } : { type: 'compare', data: { left: a, right: b } },
       options: numOptions(answer, 3, 12),
       answer,
       hints: [`Double ${a}: ${a} + ${a} = ${a + a}.`, `Then add 1 more.`, `${a + a} + 1 = ${answer}.`]
     };
   },
-  count_on() {
+  count_on(opts = {}) {
     const a = rng(5, 9);
     const b = rng(2, 4);
     const answer = a + b;
     return {
       prompt: `${a} + ${b} = ?`,
       voice: `Start at ${a}, count on ${b}.`,
-      visual: { type: 'numberline', data: { min: 0, max: 15, start: a, steps: b } },
+      visual: opts.fast ? { type: 'none', data: {} } : { type: 'numberline', data: { min: 0, max: 15, start: a, steps: b } },
       options: numOptions(answer, a + 1, a + 5),
       answer,
       hints: [`Start at ${a}.`, `Count on ${b}: ${a + 1}, ${a + 2}...`, `${a} + ${b} = ${answer}.`]
     };
   },
-  place_value() {
+  place_value(opts = {}) {
     const tens = rng(2, 9);
     const ones = rng(1, 9);
     const n = tens * 10 + ones;
@@ -305,7 +305,7 @@ const Generators = {
       return {
         prompt: `${n} has how many tens?`,
         voice: `How many tens in ${n}?`,
-        visual: { type: 'baseten', data: { tens, ones } },
+        visual: opts.fast ? { type: 'none', data: {} } : { type: 'baseten', data: { tens, ones } },
         options: numOptions(tens, 1, 10),
         answer: tens,
         hints: ['Tens are the long rods.', 'Count the rods.', `${n} has ${tens} tens.`]
@@ -314,13 +314,13 @@ const Generators = {
     return {
       prompt: `${tens * 10} + ${ones} = ?`,
       voice: `${tens * 10} plus ${ones}`,
-      visual: { type: 'baseten', data: { tens, ones } },
+      visual: opts.fast ? { type: 'none', data: {} } : { type: 'baseten', data: { tens, ones } },
       options: numOptions(n, 10, 99),
       answer: n,
       hints: ['Count tens first.', `Tens: ${tens * 10}, ones: ${ones}.`, `${tens * 10} + ${ones} = ${n}.`]
     };
   },
-  rounding() {
+  rounding(opts = {}) {
     const a = rng(38, 49);
     const b = rng(21, 29);
     const answer = a + b;
@@ -329,7 +329,7 @@ const Generators = {
     return {
       prompt: `${a} + ${b} = ?`,
       voice: `${a} plus ${b}`,
-      visual: { type: 'numberline', data: { min: 30, max: 90, start: a, steps: b } },
+      visual: opts.fast ? { type: 'none', data: {} } : { type: 'numberline', data: { min: 30, max: 90, start: a, steps: b } },
       options: numOptions(answer, 55, 85, 4),
       answer,
       hints: [
@@ -339,7 +339,7 @@ const Generators = {
       ]
     };
   },
-  mul_tricks() {
+  mul_tricks(opts = {}) {
     const useFive = Math.random() < 0.5;
     const n = rng(2, 9);
     if (useFive) {
@@ -347,7 +347,7 @@ const Generators = {
       return {
         prompt: `5 × ${n} = ?`,
         voice: `Five times ${n}`,
-        visual: { type: 'array', data: { rows: 5, cols: n } },
+        visual: opts.fast ? { type: 'none', data: {} } : { type: 'array', data: { rows: 5, cols: n } },
         options: numOptions(answer, 5, 45, 4),
         answer,
         hints: [
@@ -361,7 +361,7 @@ const Generators = {
     return {
       prompt: `9 × ${n} = ?`,
       voice: `Nine times ${n}`,
-      visual: { type: 'array', data: { rows: 9, cols: n } },
+      visual: opts.fast ? { type: 'none', data: {} } : { type: 'array', data: { rows: 9, cols: n } },
       options: numOptions(answer, 9, 81, 4),
       answer,
       hints: [
@@ -371,14 +371,14 @@ const Generators = {
       ]
     };
   },
-  arrays() {
+  arrays(opts = {}) {
     const rows = rng(2, 5);
     const cols = rng(2, 6);
     const answer = rows * cols;
     return {
       prompt: `${rows} rows of ${cols} = ?`,
       voice: `${rows} rows of ${cols} — how many in all?`,
-      visual: { type: 'array', data: { rows, cols } },
+      visual: opts.fast ? { type: 'none', data: {} } : { type: 'array', data: { rows, cols } },
       options: numOptions(answer, 2, rows * cols + 6, 4),
       answer,
       hints: [
@@ -388,18 +388,18 @@ const Generators = {
       ]
     };
   },
-  fractions() {
+  fractions(opts = {}) {
     const denom = pick([4, 5, 6, 8]);
     const numer = rng(1, denom - 1);
     const others = shuffle(
       Array.from({ length: denom - 1 }, (_, i) => i + 1).filter((n) => n !== numer)
     ).slice(0, 2);
-    const opts = shuffle([numer, ...others]);
+    const optsArr = shuffle([numer, ...others]);
     return {
       prompt: 'What fraction is shaded?',
       voice: 'What fraction is shaded?',
       visual: { type: 'fraction', data: { numerator: numer, denominator: denom } },
-      options: opts.map((n) => ({ label: `${n}/${denom}`, value: n })),
+      options: optsArr.map((n) => ({ label: `${n}/${denom}`, value: n })),
       answer: numer,
       hints: [
         `There are ${denom} equal parts.`,
@@ -410,10 +410,10 @@ const Generators = {
   }
 };
 
-function generateQuestion(skillKey) {
+function generateQuestion(skillKey, opts = {}) {
   const g = Generators[skillKey];
   if (!g) return null;
-  const q = g();
+  const q = g(opts);
   q.skillKey = skillKey;
   return q;
 }
@@ -503,6 +503,9 @@ function toast(msg, ms = 2200) {
 
 // ---------- Navigation ----------
 function nav(screen) {
+  if (S.screen === 'minutePlay' && screen !== 'minutePlay') {
+    stopMinuteTimer();
+  }
   S.screen = screen;
   render();
   window.scrollTo(0, 0);
@@ -523,6 +526,9 @@ function render() {
     case 'trickDetail': return renderTrickDetail();
     case 'dashboard': return renderDashboard();
     case 'settings': return renderSettings();
+    case 'minuteSetup': return renderMinuteSetup();
+    case 'minutePlay': return renderMinutePlay();
+    case 'minuteEnd': return renderMinuteEnd();
     default: return renderHome();
   }
 }
@@ -603,6 +609,10 @@ function renderHome() {
           <span class="menu-icon">🎯</span>
           <div><div class="menu-title">Practice skills</div><div class="menu-desc">Adaptive, mastery-based</div></div>
         </button>
+        <button class="menu-card" data-nav="minuteSetup">
+  <span class="menu-icon">⏱</span>
+  <div><div class="menu-title">Minute math</div><div class="menu-desc">${MM.duration()}-second fluency drill</div></div>
+</button>
         <button class="menu-card" data-nav="tricks">
           <span class="menu-icon">💡</span>
           <div><div class="menu-title">Trick library</div><div class="menu-desc">See why tricks work</div></div>
@@ -824,6 +834,7 @@ function renderSessionEnd() {
 // ---------- Visual renderer ----------
 function renderVisual(visual) {
   const { type, data } = visual;
+  if (type === 'none') return '';
   if (type === 'dots') {
     const dots = Array.from({ length: data.count }, (_, i) =>
       `<button class="dot" data-dot="${i}" aria-label="dot ${i + 1}"></button>`
@@ -1041,6 +1052,27 @@ function renderDashboard() {
       </div>`;
   }).join('') || '<p class="subtitle">No attempts yet. Play a skill first.</p>';
 
+   const mmData = MM.data(S.profileId);
+const mmBestRows = Object.keys(mmData.best).map((k) => {
+  const label = k === 'mixed' ? 'Mixed' : (SKILLS[k]?.label || k);
+  const b = mmData.best[k];
+  return `
+    <div class="stat">
+      <div><div class="stat-label">${label}</div><div class="stat-detail">${b.duration || 60}s drill</div></div>
+      <div class="stat-acc">${b.best}</div>
+    </div>`;
+}).join('');
+
+const mmHistoryRows = mmData.history.slice(0, 5).map((h) => {
+  const label = h.skill === 'mixed' ? 'Mixed' : (SKILLS[h.skill]?.label || h.skill);
+  const when = new Date(h.at).toLocaleDateString();
+  return `
+    <div class="stat">
+      <div><div class="stat-label">${label}</div><div class="stat-detail">${h.correct} right · ${h.wrong} wrong · ${h.duration}s · ${when}</div></div>
+      <div class="stat-acc">${h.score}</div>
+    </div>`;
+}).join('');
+
   app.innerHTML = `
     <header class="header">
       <button class="back" data-nav="home">←</button>
@@ -1070,6 +1102,10 @@ function renderDashboard() {
 
       <h2 class="section-title">All skills</h2>
       <div class="stats">${rows}</div>
+      <h2 class="section-title">Minute math — personal bests</h2>
+<div class="stats">${mmBestRows || '<p class="subtitle">No minute math sessions yet.</p>'}</div>
+<h2 class="section-title" style="font-size:13px">Recent sessions</h2>
+<div class="stats">${mmHistoryRows || '<p class="subtitle">—</p>'}</div>
 
       <h2 class="section-title">Backup</h2>
       <button class="secondary" id="export-btn">Export progress</button>
@@ -1081,7 +1117,7 @@ function renderDashboard() {
   $('#export-btn').onclick = () => {
     const all = {};
     Profiles.list().forEach((p) => {
-      all[p.id] = { profile: p, progress: Profiles.progress(p.id) };
+      all[p.id] = { profile: p, progress: Profiles.progress(p.id), mm: MM.data(p.id) };
     });
     const blob = new Blob([JSON.stringify({ version: 1, exportedAt: Date.now(), data: all }, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -1106,6 +1142,7 @@ function renderDashboard() {
         Object.values(parsed.data).forEach((obj) => {
           if (obj.profile && !existingIds.has(obj.profile.id)) existing.push(obj.profile);
           if (obj.progress && obj.profile) Profiles.saveProgress(obj.profile.id, obj.progress);
+          if (obj.mm && obj.profile) MM.save(obj.profile.id, obj.mm);
         });
         Profiles.save(existing);
         toast('Progress imported.');
@@ -1156,6 +1193,10 @@ function renderSettings() {
         <div>Sound effects</div>
         <button class="toggle ${Sound.enabled ? 'on' : ''}" id="toggle-sound"></button>
       </div>
+      <h2 class="section-title">Minute math timer</h2>
+<div class="band-pills" id="mm-duration-pills">
+  ${MM.DURATIONS.map((d) => `<button class="band-pill ${MM.duration() === d ? 'selected' : ''}" data-mm-duration="${d}">${d}s</button>`).join('')}
+</div>
 
       <h2 class="section-title">Privacy</h2>
       <div class="report-card">
@@ -1199,6 +1240,11 @@ function renderSettings() {
     Store._set('ms_sound', Sound.enabled ? '1' : '0');
     render();
   };
+   $$('[data-mm-duration]').forEach((b) => b.onclick = () => {
+  Store._set('ms_mm_duration', b.dataset.mmDuration);
+  render();
+  toast('Timer set to ' + b.dataset.mmDuration + 's');
+});
 
   $('#reset-all').onclick = () => {
     if (confirm('Delete all profiles and progress on this device?')) {
@@ -1236,6 +1282,47 @@ document.addEventListener('click', (e) => {
     Sound.init();
     return startSession(btn.dataset.practice);
   }
+   if (btn.dataset.mmSkill) {
+  Sound.init();
+  return startMinuteMath(btn.dataset.mmSkill);
+}
+
+if (btn.dataset.mmOption !== undefined && S.screen === 'minutePlay') {
+  const sess = MMSession;
+  if (!sess || sess.locked || sess.ended) return;
+  const q = sess.q;
+  const pickedRaw = btn.dataset.mmOption;
+  const parsed = typeof q.answer === 'number' ? Number(pickedRaw) : pickedRaw;
+  const correct = parsed === q.answer;
+
+  sess.locked = true;
+  sess.currentPicked = parsed;
+  sess.answered++;
+  if (correct) {
+    sess.correct++;
+    sess.streak++;
+    sess.bestStreak = Math.max(sess.bestStreak, sess.streak);
+    Sound.correct();
+    haptic(12);
+  } else {
+    sess.wrong++;
+    sess.streak = 0;
+    Sound.wrong();
+  }
+
+  const progress = Profiles.progress(S.profileId);
+  recordMinuteAnswer(progress, q.skillKey, correct);
+  Profiles.saveProgress(S.profileId, progress);
+
+  render();
+
+  setTimeout(() => {
+    if (!MMSession || MMSession.ended) return;
+    mmNextQuestion();
+    render();
+  }, 320);
+  return;
+}
 
   // Answer option
   if (btn.dataset.option !== undefined && S.screen === 'play') {
@@ -1307,6 +1394,295 @@ if ('serviceWorker' in navigator) {
       });
     }).catch(() => {});
   });
+}
+   /* ============================================================
+   Minute Math
+   ============================================================ */
+
+const MM = {
+  DURATIONS: [30, 60, 120],
+  duration() {
+    const d = parseInt(Store._get('ms_mm_duration') || '60', 10);
+    return this.DURATIONS.includes(d) ? d : 60;
+  },
+  data(profileId) {
+    return Store.getJSON('mm_' + profileId, { best: {}, history: [] });
+  },
+  save(profileId, d) {
+    Store.setJSON('mm_' + profileId, d);
+  },
+  record(profileId, skillKey, correct, wrong, durationSec) {
+    const d = this.data(profileId);
+    const score = correct;
+    const prev = d.best[skillKey];
+    const isBest = score > 0 && (!prev || score > prev.best);
+    if (isBest) {
+      d.best[skillKey] = { best: score, at: Date.now(), duration: durationSec };
+    }
+    d.history.unshift({
+      skill: skillKey,
+      score,
+      correct,
+      wrong,
+      total: correct + wrong,
+      duration: durationSec,
+      at: Date.now()
+    });
+    d.history = d.history.slice(0, 20);
+    this.save(profileId, d);
+    return { isBest, prevBest: prev ? prev.best : 0 };
+  }
+};
+
+let MMSession = null;
+let MMTimer = null;
+
+function stopMinuteTimer() {
+  if (MMTimer) { clearInterval(MMTimer); MMTimer = null; }
+}
+
+function recordMinuteAnswer(progress, key, correct) {
+  if (!progress[key]) progress[key] = { streak: 0, total: 0, correct: 0, review: 0, mastered: false };
+  const s = progress[key];
+  s.total++;
+  if (correct) s.correct++;
+  else s.review = Math.max(s.review, 1);
+  return progress;
+}
+
+function mmPickSkill() {
+  const progress = Profiles.progress(S.profileId);
+  const unlocked = Object.keys(SKILLS).filter((k) => isUnlocked(progress, k));
+  if (S.mmSkill === 'mixed' || !S.mmSkill) {
+    return pick(unlocked.length ? unlocked : ['count_1_5']);
+  }
+  return unlocked.includes(S.mmSkill) ? S.mmSkill : pick(unlocked.length ? unlocked : ['count_1_5']);
+}
+
+function mmNextQuestion() {
+  const skillKey = mmPickSkill();
+  MMSession.q = generateQuestion(skillKey, { fast: true });
+  MMSession.locked = false;
+  MMSession.currentPicked = null;
+}
+
+function startMinuteMath(skillKey) {
+  S.mmSkill = skillKey;
+  const durationSec = MM.duration();
+  MMSession = {
+    skillKey,
+    durationSec,
+    remainingMs: durationSec * 1000,
+    q: null,
+    correct: 0,
+    wrong: 0,
+    streak: 0,
+    bestStreak: 0,
+    answered: 0,
+    locked: false,
+    currentPicked: null,
+    lastTickSec: durationSec,
+    ended: false,
+    result: null
+  };
+  mmNextQuestion();
+  Sound.init();
+  nav('minutePlay');
+  startMinuteTimer();
+  window.scrollTo(0, 0);
+}
+
+function startMinuteTimer() {
+  stopMinuteTimer();
+  let last = performance.now();
+  MMTimer = setInterval(() => {
+    if (!MMSession || MMSession.ended) return;
+    const now = performance.now();
+    const dt = now - last;
+    last = now;
+    if (document.hidden) return;
+    MMSession.remainingMs -= dt;
+    if (MMSession.remainingMs <= 0) {
+      MMSession.remainingMs = 0;
+      finishMinuteMath();
+      return;
+    }
+    updateMinuteTimerUI();
+  }, 100);
+}
+
+function updateMinuteTimerUI() {
+  const bar = $('#mm-bar-fill');
+  const secEl = $('#mm-sec');
+  if (!bar || !secEl || !MMSession) return;
+  const pct = Math.max(0, Math.min(100, (MMSession.remainingMs / (MMSession.durationSec * 1000)) * 100));
+  bar.style.width = pct + '%';
+  const sec = Math.ceil(MMSession.remainingMs / 1000);
+  if (sec !== MMSession.lastTickSec) {
+    MMSession.lastTickSec = sec;
+    secEl.textContent = sec + 's';
+    if (sec <= 10 && sec > 0) {
+      Sound.beep(600, 0.05, 'square');
+      bar.classList.add('low');
+      secEl.classList.add('low');
+    }
+  }
+}
+
+function finishMinuteMath() {
+  if (!MMSession || MMSession.ended) return;
+  MMSession.ended = true;
+  stopMinuteTimer();
+  MMSession.result = MM.record(
+    S.profileId,
+    MMSession.skillKey,
+    MMSession.correct,
+    MMSession.wrong,
+    MMSession.durationSec
+  );
+  nav('minuteEnd');
+}
+
+function renderMinuteSetup() {
+  const app = $('#app');
+  const progress = Profiles.progress(S.profileId);
+  const unlocked = Object.keys(SKILLS).filter((k) => isUnlocked(progress, k));
+  const duration = MM.duration();
+  const data = MM.data(S.profileId);
+
+  const skillButtons = unlocked.map((k) => {
+    const best = data.best[k]?.best;
+    return `
+      <button class="skill-card" data-mm-skill="${k}">
+        <span class="skill-icon">${SKILLS[k].icon}</span>
+        <div>
+          <div class="skill-label">${SKILLS[k].label}</div>
+          <div class="skill-meta">${best !== undefined ? 'Best: ' + best : 'No attempts yet'}</div>
+        </div>
+        <span class="skill-badge">›</span>
+      </button>`;
+  }).join('');
+
+  const mixedBest = data.best['mixed']?.best;
+
+  app.innerHTML = `
+    <header class="header">
+      <button class="back" data-nav="home">←</button>
+      <h1>Minute math</h1>
+      <span class="header-slot"></span>
+    </header>
+    <main class="container">
+      <p class="subtitle">How many can you answer in ${duration} seconds? Tap a skill or try Mixed.</p>
+      <button class="menu-card" data-mm-skill="mixed" style="margin-bottom:14px">
+        <span class="menu-icon">🎲</span>
+        <div>
+          <div class="menu-title">Mixed</div>
+          <div class="menu-desc">${mixedBest !== undefined ? 'Best: ' + mixedBest : 'All unlocked skills'}</div>
+        </div>
+        <span class="skill-badge">›</span>
+      </button>
+      <h2 class="section-title">Choose a skill</h2>
+      <div class="skill-grid">${skillButtons}</div>
+      <button class="ghost" data-nav="settings">Change timer in Settings</button>
+    </main>
+  `;
+}
+
+function renderMinutePlay() {
+  const app = $('#app');
+  if (!MMSession || !MMSession.q) return nav('minuteSetup');
+
+  const q = MMSession.q;
+  const sec = Math.ceil(MMSession.remainingMs / 1000);
+  const pct = Math.max(0, Math.min(100, (MMSession.remainingMs / (MMSession.durationSec * 1000)) * 100));
+
+  const optionsHtml = q.options.map((opt) => {
+    let cls = '';
+    let icon = '';
+    if (MMSession.currentPicked !== null) {
+      if (opt.value === q.answer) { cls = 'correct'; icon = '<span class="icon">✓</span>'; }
+      else if (opt.value === MMSession.currentPicked) { cls = 'wrong'; icon = '<span class="icon">↻</span>'; }
+    }
+    return `<button class="opt-btn ${cls}" data-mm-option="${opt.value}" ${MMSession.locked ? 'disabled' : ''}>${icon}${opt.label}</button>`;
+  }).join('');
+
+  const visualHtml = q.visual.type === 'none'
+    ? ''
+    : `<div class="visual-wrap mm-visual">${renderVisual(q.visual)}</div>`;
+
+  app.innerHTML = `
+    <header class="header">
+      <button class="back" id="mm-quit">←</button>
+      <h1>⏱ ${MMSession.skillKey === 'mixed' ? 'Mixed' : SKILLS[MMSession.skillKey].label}</h1>
+      <span class="header-slot"></span>
+    </header>
+    <main class="container">
+      <div class="mm-top">
+        <div class="mm-timer">
+          <div class="mm-bar"><div class="mm-bar-fill ${sec <= 10 ? 'low' : ''}" id="mm-bar-fill" style="width:${pct}%"></div></div>
+          <span class="mm-sec ${sec <= 10 ? 'low' : ''}" id="mm-sec">${sec}s</span>
+        </div>
+        <div class="mm-stats">
+          <span>✅ ${MMSession.correct}</span>
+          <span>❌ ${MMSession.wrong}</span>
+          ${MMSession.streak >= 3 ? `<span>🔥 ${MMSession.streak}</span>` : ''}
+        </div>
+      </div>
+      <div class="question mm-question">${q.prompt}</div>
+      ${visualHtml}
+      <div class="options">${optionsHtml}</div>
+      <p class="mm-tip">Tap the answer — it goes to the next one automatically.</p>
+    </main>
+  `;
+
+  attachInteractive(q.visual);
+
+  $('#mm-quit')?.addEventListener('click', () => {
+    if (MMSession && (MMSession.correct + MMSession.wrong) > 0) {
+      finishMinuteMath();
+    } else {
+      stopMinuteTimer();
+      MMSession = null;
+      nav('minuteSetup');
+    }
+  });
+
+  updateMinuteTimerUI();
+}
+
+function renderMinuteEnd() {
+  const app = $('#app');
+  if (!MMSession) return nav('minuteSetup');
+  const { correct, wrong, durationSec, skillKey, bestStreak, result } = MMSession;
+  const total = correct + wrong;
+  const acc = total === 0 ? 0 : Math.round((correct / total) * 100);
+  const label = skillKey === 'mixed' ? 'Mixed' : SKILLS[skillKey].label;
+  const emoji = correct >= 10 ? '🏆' : correct >= 6 ? '🌟' : correct >= 3 ? '🌱' : '✨';
+
+  app.innerHTML = `
+    <header class="header">
+      <button class="back" data-nav="home">←</button>
+      <h1>Time's up!</h1>
+      <span class="header-slot"></span>
+    </header>
+    <main class="container">
+      <div class="mm-end-emoji">${emoji}</div>
+      <div class="question">${correct} correct</div>
+      <p class="subtitle">${label} · ${durationSec}s</p>
+      ${result?.isBest ? `<div class="msg ok">🎉 New personal best!</div>` : ''}
+      <div class="stats">
+        <div class="stat"><div><div class="stat-label">Answered</div><div class="stat-detail">total attempts</div></div><div class="stat-acc">${total}</div></div>
+        <div class="stat"><div><div class="stat-label">Accuracy</div><div class="stat-detail">${correct} right · ${wrong} wrong</div></div><div class="stat-acc">${acc}%</div></div>
+        <div class="stat"><div><div class="stat-label">Best streak</div><div class="stat-detail">in a row</div></div><div class="stat-acc">${bestStreak}</div></div>
+        ${result && !result.isBest && result.prevBest > 0 ? `<div class="stat"><div><div class="stat-label">Personal best</div><div class="stat-detail">${label}</div></div><div class="stat-acc">${result.prevBest}</div></div>` : ''}
+      </div>
+      <button class="primary" id="mm-again">Play again</button>
+      <button class="secondary" data-nav="minuteSetup">Choose another skill</button>
+      <button class="ghost" data-nav="home">Home</button>
+    </main>
+  `;
+
+  $('#mm-again')?.addEventListener('click', () => startMinuteMath(MMSession.skillKey));
 }
 
 // ---------- Boot ----------
