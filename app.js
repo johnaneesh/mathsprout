@@ -528,8 +528,10 @@ const S = {
   trickId: null,
   installPrompt: null,
   gateCallback: null,
-  mmSkill: null
+  mmSkill: null,
+  addProfileMode: false
 };
+
 
 // ---------- Toast ----------
 function toast(msg, ms = 2200) {
@@ -578,14 +580,20 @@ function render() {
 function renderWelcome() {
   const app = $('#app');
   const existing = Profiles.list();
-  if (existing.length > 0) {
+  const isAdding = S.addProfileMode;
+
+  if (existing.length > 0 && !isAdding) {
     if (!Profiles.activeId()) Profiles.setActive(existing[0].id);
     S.screen = 'home';
     return render();
   }
 
   app.innerHTML = `
-    <header class="header"><h1>Welcome to MathSprout</h1><span class="header-slot"></span></header>
+    <header class="header">
+      ${isAdding ? `<button class="back" data-cancel-add>←</button>` : `<span class="header-slot"></span>`}
+      <h1>${isAdding ? 'Add another child' : 'Welcome to MathSprout'}</h1>
+      <span class="header-slot"></span>
+    </header>
     <main class="container">
       <p class="subtitle">Maths tricks for ages 3–10. No ads, no tracking, works offline.</p>
       <div class="form-field">
@@ -598,7 +606,8 @@ function renderWelcome() {
           ${BANDS.map((b) => `<button class="band-pill" data-band="${b}">${BAND_LABEL[b]}</button>`).join('')}
         </div>
       </div>
-      <button class="primary" id="create-profile">Start</button>
+      <button class="primary" id="create-profile">${isAdding ? 'Add child' : 'Start'}</button>
+      ${isAdding ? `<button class="ghost" id="cancel-add">Cancel</button>` : ''}
     </main>
   `;
 
@@ -612,15 +621,23 @@ function renderWelcome() {
   });
   $$('.band-pill')[0].classList.add('selected');
 
+  const cancelAdd = () => {
+    S.addProfileMode = false;
+    nav(isAdding ? 'settings' : 'home');
+  };
+
+  $$('[data-cancel-add]').forEach((b) => b.addEventListener('click', cancelAdd));
+  $('#cancel-add')?.addEventListener('click', cancelAdd);
+
   $('#create-profile').addEventListener('click', () => {
     const name = $('#p-name').value.trim() || 'Kid';
     const id = Profiles.create(name, selectedBand);
     S.profileId = id;
+    S.addProfileMode = false;
     S.screen = 'home';
     render();
   });
 }
-
 // ---------- Home ----------
 function renderHome() {
   const app = $('#app');
@@ -1272,10 +1289,11 @@ function renderSettings() {
     }
   });
 
-  $('#add-profile').onclick = () => {
-    S.screen = 'welcome';
-    render();
-  };
+$('#add-profile').onclick = () => {
+  S.addProfileMode = true;
+  S.screen = 'welcome';
+  render();
+};
 
   $$('[data-theme-id]').forEach((b) => b.onclick = () => {
     Theme.set(b.dataset.themeId);
