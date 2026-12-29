@@ -18,6 +18,33 @@ const Store = {
   getJSON(k, fb) { try { const v = this._get(k); return v ? JSON.parse(v) : fb; } catch { return fb; } },
   setJSON(k, v) { this._set(k, JSON.stringify(v)); }
 };
+// ---------- Theme ----------
+const Theme = {
+  LIST: [
+    { id: 'light',    label: 'Light',         hint: 'Calm teal',      swatch: '#0d9488' },
+    { id: 'sunny',    label: 'Sunny',         hint: 'Warm yellow',    swatch: '#d97706' },
+    { id: 'ocean',    label: 'Ocean',         hint: 'Cool blue',      swatch: '#2563eb' },
+    { id: 'berry',    label: 'Berry',         hint: 'Playful purple', swatch: '#9333ea' },
+    { id: 'rainbow',  label: 'Rainbow',       hint: 'Bright & fun',   swatch: '#ec4899' },
+    { id: 'night',    label: 'Night',         hint: 'Dark mode',      swatch: '#2dd4bf' },
+    { id: 'contrast', label: 'High contrast', hint: 'Max readability',swatch: '#000000' }
+  ],
+  current() {
+    const id = Store._get('ms_theme') || 'light';
+    return this.LIST.some((t) => t.id === id) ? id : 'light';
+  },
+  apply(id) {
+    const t = this.LIST.find((x) => x.id === id) || this.LIST[0];
+    if (t.id === 'light') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', t.id);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', t.swatch);
+  },
+  set(id) {
+    Store._set('ms_theme', id);
+    this.apply(id);
+  }
+};
 
 // ---------- Profiles ----------
 const Profiles = {
@@ -1185,6 +1212,15 @@ function renderSettings() {
       <h2 class="section-title">Profiles</h2>
       <div class="stats">${profileList}</div>
       <button class="secondary" id="add-profile">Add another child</button>
+      <h2 class="section-title">Theme</h2>
+<div class="theme-grid">
+  ${Theme.LIST.map((t) => `
+    <button class="theme-pill ${Theme.current() === t.id ? 'selected' : ''}" data-theme-id="${t.id}">
+      <span class="theme-swatch" style="background:${t.swatch}"></span>
+      <span class="theme-name">${t.label}</span>
+      <span class="theme-hint">${t.hint}</span>
+    </button>`).join('')}
+</div>
 
       <h2 class="section-title">Voice & sound</h2>
       <div class="toggle-row">
@@ -1229,6 +1265,11 @@ function renderSettings() {
     S.screen = 'welcome';
     render();
   };
+   $$('[data-theme-id]').forEach((b) => b.onclick = () => {
+  Theme.set(b.dataset.themeId);
+  render();
+  toast('Theme: ' + (Theme.LIST.find((t) => t.id === b.dataset.themeId)?.label || ''));
+});
 
   $('#toggle-voice').onclick = () => {
     Voice.enabled = !Voice.enabled;
@@ -1689,6 +1730,8 @@ function renderMinuteEnd() {
 
 // ---------- Boot ----------
 (function boot() {
+  (function boot() {
+  Theme.apply(Theme.current());
   const active = Profiles.activeId();
   if (active && Profiles.get(active)) {
     S.profileId = active;
