@@ -483,13 +483,15 @@ const TRICKS = [
 ];
 
 // ---------- State ----------
+// ---------- State ----------
 const S = {
   screen: 'home',
   profileId: null,
   session: null,
   trickId: null,
   installPrompt: null,
-  gateCallback: null
+  gateCallback: null,
+  mmSkill: null
 };
 
 // ---------- Toast ----------
