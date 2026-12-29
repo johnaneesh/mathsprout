@@ -132,8 +132,20 @@ function getSkill(progress, key) {
   return progress[key];
 }
 
+function currentBand() {
+  const pid = Profiles.activeId();
+  return Profiles.get(pid)?.band || '3-5';
+}
+
 function isUnlocked(progress, key) {
-  return SKILLS[key].prereq.every((p) => (progress[p]?.streak || 0) >= 3);
+  const keyBandIdx = BANDS.indexOf(SKILLS[key].band);
+  const curBandIdx = BANDS.indexOf(currentBand());
+  if (keyBandIdx < curBandIdx) return true;
+  return SKILLS[key].prereq.every((p) => {
+    const pBandIdx = BANDS.indexOf(SKILLS[p]?.band || '3-5');
+    if (pBandIdx < curBandIdx) return true;
+    return (progress[p]?.streak || 0) >= 3 || !!progress[p]?.mastered;
+  });
 }
 
 function recordAnswer(progress, key, correct) {
@@ -1386,12 +1398,13 @@ function recordMinuteAnswer(progress, key, correct) {
 }
 
 function mmPickSkill() {
+  if (S.mmSkill && S.mmSkill !== 'mixed') return S.mmSkill;
   const progress = Profiles.progress(S.profileId);
+  const band = currentBand();
+  const bandSkills = Object.keys(SKILLS).filter((k) => SKILLS[k].band === band);
   const unlocked = Object.keys(SKILLS).filter((k) => isUnlocked(progress, k));
-  if (S.mmSkill === 'mixed' || !S.mmSkill) {
-    return pick(unlocked.length ? unlocked : ['count_1_5']);
-  }
-  return unlocked.includes(S.mmSkill) ? S.mmSkill : pick(unlocked.length ? unlocked : ['count_1_5']);
+  const pool = [...new Set([...bandSkills, ...unlocked])];
+  return pick(pool.length ? pool : ['count_1_5']);
 }
 
 function mmNextQuestion() {
@@ -1481,12 +1494,10 @@ function finishMinuteMath() {
 
 function renderMinuteSetup() {
   const app = $('#app');
-  const progress = Profiles.progress(S.profileId);
-  const unlocked = Object.keys(SKILLS).filter((k) => isUnlocked(progress, k));
   const duration = MM.duration();
   const data = MM.data(S.profileId);
 
-  const skillButtons = unlocked.map((k) => {
+  const skillCard = (k) => {
     const best = data.best[k]?.best;
     return `
       <button class="skill-card" data-mm-skill="${k}">
@@ -1497,6 +1508,13 @@ function renderMinuteSetup() {
         </div>
         <span class="skill-badge">›</span>
       </button>`;
+  };
+
+  const groups = BANDS.map((band) => {
+    const keys = Object.keys(SKILLS).filter((k) => SKILLS[k].band === band);
+    return `
+      <h2 class="section-title">${BAND_LABEL[band]}</h2>
+      <div class="skill-grid">${keys.map(skillCard).join('')}</div>`;
   }).join('');
 
   const mixedBest = data.best['mixed']?.best;
@@ -1513,16 +1531,16 @@ function renderMinuteSetup() {
         <span class="menu-icon">🎲</span>
         <div>
           <div class="menu-title">Mixed</div>
-          <div class="menu-desc">${mixedBest !== undefined ? 'Best: ' + mixedBest : 'All unlocked skills'}</div>
+          <div class="menu-desc">${mixedBest !== undefined ? 'Best: ' + mixedBest : 'Age-band + unlocked skills'}</div>
         </div>
         <span class="skill-badge">›</span>
       </button>
-      <h2 class="section-title">Choose a skill</h2>
-      <div class="skill-grid">${skillButtons}</div>
+      ${groups}
       <button class="ghost" data-nav="settings">Change timer in Settings</button>
     </main>
   `;
 }
+
 
 function renderMinutePlay() {
   const app = $('#app');
