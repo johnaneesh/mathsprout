@@ -1,12 +1,8 @@
-const CACHE = 'mathsprout-v10.4.0';
+const CACHE = 'mathsprout-v10.5.0';
 const ASSETS = [
-  './',
-  './index.html',
-  './styles.css',
-  './app.js',
-  './manifest.json',
-  './icons/icon-192.svg',
-  './icons/icon-512.svg',
+  './', './index.html', './styles.css', './app.js',
+  './phase2.css', './phase2.js',
+  './manifest.json', './icons/icon-192.svg', './icons/icon-512.svg'
 ];
 
 self.addEventListener('install', (event) => {
