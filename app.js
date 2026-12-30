@@ -123,14 +123,52 @@ const ACTIVITIES = {
   arrays:       'Draw 3 rows of 4 dots. Ask: how many dots?',
   fractions:    'Cut an apple or toast in half, then quarters. Name each piece.'
 };
+const NEXT_IDEAS = {
+  '3-5': [
+    { title: 'Count 11–20', desc: 'Use two ten-frames: fill one, then some more. Say “10 and 4 is 14”.' },
+    { title: 'One more / one less', desc: 'Ask: what is one more than 7? One less than 7? Use a number line.' },
+    { title: 'Add & subtract within 5', desc: 'Use fingers or 5 small toys. “2 and 3 make 5. 5 take away 2 leaves 3.”' },
+    { title: 'Patterns & shapes', desc: 'Make AB, AAB, ABC patterns with blocks. Hunt for circles, squares, triangles.' }
+  ],
+  '6-7': [
+    { title: 'Bonds to 20', desc: 'Use the make-10 trick: 9 + 6 → 9 + 1 + 5 = 10 + 5 = 15.' },
+    { title: 'Add & subtract within 20', desc: 'Count on, make 10, and bridge back. Practise 2–3 minutes a day.' },
+    { title: 'Missing numbers', desc: 'Ask: 8 + ? = 15. Count up or use 15 − 8.' },
+    { title: 'Equal groups: ×2, ×5, ×10', desc: 'Use arrays and skip counting. “3 groups of 5 = 15.”' }
+  ],
+  '8-10': [
+    { title: 'Times tables 2–10', desc: 'Use tricks: ×4 double-double, ×9 = ×10 − ×1, ×6 = ×3 doubled.' },
+    { title: 'Division facts', desc: 'Think multiplication: 24 ÷ 6 → “6 × ? = 24”. Share or group objects.' },
+    { title: 'Fractions & decimals', desc: 'Compare fractions with bars, find fractions of amounts, link 0.5 = 1/2.' },
+    { title: 'Area, perimeter, time & money', desc: 'Measure real rooms, read clocks, add coins and calculate change.' }
+  ]
+};
 
 // ---------- Mastery ----------
 function getSkill(progress, key) {
   if (!progress[key]) {
-    progress[key] = { streak: 0, total: 0, correct: 0, review: 0, mastered: false };
+    progress[key] = {
+      streak: 0, total: 0, correct: 0, review: 0, mastered: false,
+      level: 0, l2Streak: 0, l3Streak: 0, lastSeen: 0
+    };
   }
-  return progress[key];
+  const s = progress[key];
+  if (s.level === undefined) s.level = s.mastered ? 1 : 0;
+  if (s.l2Streak === undefined) s.l2Streak = 0;
+  if (s.l3Streak === undefined) s.l3Streak = 0;
+  if (s.lastSeen === undefined) s.lastSeen = 0;
+  return s;
 }
+
+function skillLevel(s) {
+  if (!s) return 0;
+  let l = s.level || 0;
+  if (s.mastered && l < 1) l = 1;
+  return Math.max(0, Math.min(3, l));
+}
+
+const LEVEL_MEDAL = { 0: '', 1: '🥉', 2: '🥈', 3: '🥇' };
+const LEVEL_NAME = { 0: 'Not mastered', 1: 'Bronze', 2: 'Silver', 3: 'Gold' };
 
 function currentBand() {
   const pid = Profiles.activeId();
@@ -148,16 +186,43 @@ function isUnlocked(progress, key) {
   });
 }
 
-function recordAnswer(progress, key, correct) {
+function recordAnswer(progress, key, correct, level = 1) {
   const s = getSkill(progress, key);
   s.total++;
+  s.lastSeen = Date.now();
+  if (correct) s.correct++;
+  else s.review = 2;
+
+  if (level <= 1) {
+    if (correct) {
+      s.streak++;
+      if (s.streak >= 3) {
+        s.mastered = true;
+        if ((s.level || 0) < 1) s.level = 1;
+      }
+    } else {
+      s.streak = 0;
+    }
+    return progress;
+  }
+
+  if (level === 2) {
+    if (correct) {
+      s.l2Streak = (s.l2Streak || 0) + 1;
+      if (s.l2Streak >= 3 && (s.level || 0) < 2) s.level = 2;
+      s.mastered = true;
+    } else {
+      s.l2Streak = 0;
+    }
+    return progress;
+  }
+
   if (correct) {
-    s.correct++;
-    s.streak++;
-    if (s.streak >= 3) s.mastered = true;
+    s.l3Streak = (s.l3Streak || 0) + 1;
+    if (s.l3Streak >= 3 && (s.level || 0) < 3) s.level = 3;
+    s.mastered = true;
   } else {
-    s.streak = 0;
-    s.review = 2;
+    s.l3Streak = 0;
   }
   return progress;
 }
@@ -420,16 +485,313 @@ const Generators = {
         `${10 * n} − ${n} = ${answer}.`
       ]
     };
+// ---------- Options helper ----------
+function numOptions(answer, min, max, count = 3, opts = {}) {
+  const set = new Set([answer]);
+  if (opts.distractor) {
+    const near = shuffle([answer - 1, answer + 1, answer - 2, answer + 2])
+      .filter((n) => n !== answer && n >= min && n <= max);
+    if (near.length) set.add(near[0]);
+  }
+  let guard = 0;
+  while (set.size < count && guard++ < 300) {
+    const n = rng(min, max);
+    if (n !== answer && n >= min && n <= max) set.add(n);
+  }
+  let extra = min;
+  while (set.size < count && extra <= max) {
+    set.add(extra);
+    extra++;
+  }
+  return shuffle([...set]).map((n) => ({ label: String(n), value: n }));
+}
+
+// ---------- Question generators ----------
+const Generators = {
+  count_1_5(opts = {}) {
+    if (opts.fast) {
+      const n = rng(1, 4);
+      const answer = n + 1;
+      return {
+        prompt: opts.wordProblem
+          ? `Sam counts ${n} cars, then sees one more. How many cars?`
+          : `What number comes right after ${n}?`,
+        voice: `What number comes right after ${n}?`,
+        visual: { type: 'none', data: {} },
+        options: numOptions(answer, 2, 5, 3, opts),
+        answer,
+        hints: [`Start at ${n}.`, `Count one more: ${n + 1}.`, `The answer is ${answer}.`]
+      };
+    }
+    const target = rng(1, 5);
+    return {
+      prompt: 'How many dots?',
+      voice: 'How many dots?',
+      visual: { type: 'dots', data: { count: target, interactive: true } },
+      options: numOptions(target, 1, 5, 3, opts),
+      answer: target,
+      hints: ['Tap each dot to count them.', `Count slowly: 1, 2, ... ${target}.`, `There are ${target} dots.`]
+    };
+  },
+  count_6_10(opts = {}) {
+    if (opts.fast) {
+      const n = rng(5, 9);
+      const answer = n + 1;
+      return {
+        prompt: opts.wordProblem
+          ? `There are ${n} ducks, then one more arrives. How many ducks?`
+          : `What number comes right after ${n}?`,
+        voice: `What number comes right after ${n}?`,
+        visual: { type: 'none', data: {} },
+        options: numOptions(answer, 6, 10, 3, opts),
+        answer,
+        hints: [`Start at ${n}.`, `Count one more: ${n + 1}.`, `The answer is ${answer}.`]
+      };
+    }
+    const target = rng(6, 10);
+    return {
+      prompt: 'How many dots?',
+      voice: 'How many dots?',
+      visual: { type: 'dots', data: { count: target, interactive: true } },
+      options: numOptions(target, 5, 10, 3, opts),
+      answer: target,
+      hints: ['Tap each dot to count them.', 'Count in two groups of five.', `There are ${target} dots.`]
+    };
+  },
+  compare_5(opts = {}) {
+    if (opts.fast) {
+      let left = rng(1, 5);
+      let right = rng(1, 5);
+      while (left === right) right = rng(1, 5);
+      const answer = Math.max(left, right);
+      return {
+        prompt: opts.wordProblem
+          ? `Lee has ${left} balls and Kim has ${right} balls. Which number is greater?`
+          : `Which number is greater: ${left} or ${right}?`,
+        voice: `Which is greater: ${left} or ${right}?`,
+        visual: { type: 'none', data: {} },
+        options: shuffle([left, right]).map((n) => ({ label: String(n), value: n })),
+        answer,
+        hints: [`Compare ${left} and ${right}.`, `The bigger number is ${answer}.`, `Answer: ${answer}.`]
+      };
+    }
+    const left = rng(1, 5);
+    let right = rng(1, 5);
+    if (left === right && Math.random() < 0.6) right = rng(1, 5);
+    const answer = left > right ? 'left' : left < right ? 'right' : 'same';
+    return {
+      prompt: 'Which side has more dots?',
+      voice: 'Which side has more dots?',
+      visual: { type: 'compare', data: { left, right } },
+      options: [
+        { label: 'Left', value: 'left' },
+        { label: 'Right', value: 'right' },
+        { label: 'Same', value: 'same' }
+      ],
+      answer,
+      hints: ['Count each side.', 'Which side has more dots?', `The ${answer} side has more.`]
+    };
+  },
+  bonds_5(opts = {}) {
+    const a = rng(0, 5);
+    const answer = 5 - a;
+    const prompt = opts.wordProblem
+      ? `You have ${a} balloons. How many more to make 5?`
+      : `${a} + ? = 5`;
+    return {
+      prompt,
+      voice: prompt,
+      visual: opts.fast ? { type: 'none', data: {} } : { type: 'tenframe', data: { filled: a, total: 5 } },
+      options: numOptions(answer, 0, 5, 3, opts),
+      answer,
+      hints: ['Count the empty spaces.', 'How many empty spaces?', `${a} + ${answer} = 5.`]
+    };
+  },
+  bonds_10(opts = {}) {
+    const a = rng(1, 9);
+    const answer = 10 - a;
+    const prompt = opts.wordProblem
+      ? `You have ${a} balloons. How many more to make 10?`
+      : `${a} + ? = 10`;
+    return {
+      prompt,
+      voice: prompt,
+      visual: opts.fast ? { type: 'none', data: {} } : { type: 'tenframe', data: { filled: a, total: 10 } },
+      options: numOptions(answer, 0, 10, 3, opts),
+      answer,
+      hints: ['Count the empty spaces.', 'How many empty spaces?', `${a} + ${answer} = 10.`]
+    };
+  },
+  make_10(opts = {}) {
+    const a = rng(6, 9);
+    const b = rng(5, 9);
+    const need = 10 - a;
+    const rest = b - need;
+    const answer = a + b;
+    const prompt = opts.wordProblem
+      ? `Mia has ${a} stickers and gets ${b} more. How many stickers now?`
+      : `${a} + ${b} = ?`;
+    return {
+      prompt,
+      voice: prompt,
+      visual: opts.fast ? { type: 'none', data: {} } : { type: 'make10', data: { a, b } },
+      options: numOptions(answer, 10, 20, 4, opts),
+      answer,
+      hints: [
+        `Split ${b} into ${need} + ${rest}.`,
+        `${a} + ${need} = 10.`,
+        `10 + ${rest} = ${answer}.`
+      ]
+    };
+  },
+  doubles_10(opts = {}) {
+    const a = rng(1, 5);
+    const answer = a + a;
+    const prompt = opts.wordProblem
+      ? `Two bags each have ${a} apples. How many apples?`
+      : `${a} + ${a} = ?`;
+    return {
+      prompt,
+      voice: prompt,
+      visual: opts.fast ? { type: 'none', data: {} } : { type: 'compare', data: { left: a, right: a } },
+      options: numOptions(answer, 2, 10, 3, opts),
+      answer,
+      hints: ['Double means two equal groups.', `Count ${a} and ${a} together.`, `${a} + ${a} = ${answer}.`]
+    };
+  },
+  near_doubles(opts = {}) {
+    const a = rng(2, 5);
+    const b = a + 1;
+    const answer = a + b;
+    const prompt = opts.wordProblem
+      ? `${a} red cups and ${b} blue cups. How many cups?`
+      : `${a} + ${b} = ?`;
+    return {
+      prompt,
+      voice: prompt,
+      visual: opts.fast ? { type: 'none', data: {} } : { type: 'compare', data: { left: a, right: b } },
+      options: numOptions(answer, 3, 12, 3, opts),
+      answer,
+      hints: [`Double ${a}: ${a} + ${a} = ${a + a}.`, `Then add 1 more.`, `${a + a} + 1 = ${answer}.`]
+    };
+  },
+  count_on(opts = {}) {
+    const a = rng(5, 9);
+    const b = rng(2, 4);
+    const answer = a + b;
+    const prompt = opts.wordProblem
+      ? `There are ${a} birds. ${b} more join. How many birds?`
+      : `${a} + ${b} = ?`;
+    return {
+      prompt,
+      voice: opts.wordProblem ? prompt : `Start at ${a}, count on ${b}.`,
+      visual: opts.fast ? { type: 'none', data: {} } : { type: 'numberline', data: { min: 0, max: 15, start: a, steps: b } },
+      options: numOptions(answer, a + 1, a + 5, 3, opts),
+      answer,
+      hints: [`Start at ${a}.`, `Count on ${b}: ${a + 1}, ${a + 2}...`, `${a} + ${b} = ${answer}.`]
+    };
+  },
+  place_value(opts = {}) {
+    const tens = rng(2, 9);
+    const ones = rng(1, 9);
+    const n = tens * 10 + ones;
+    if (Math.random() < 0.5) {
+      const prompt = opts.wordProblem
+        ? `There are ${n} cubes. How many groups of ten?`
+        : `${n} has how many tens?`;
+      return {
+        prompt,
+        voice: prompt,
+        visual: opts.fast ? { type: 'none', data: {} } : { type: 'baseten', data: { tens, ones } },
+        options: numOptions(tens, 1, 10, 3, opts),
+        answer: tens,
+        hints: ['Tens are the long rods.', 'Count the rods.', `${n} has ${tens} tens.`]
+      };
+    }
+    const prompt = opts.wordProblem
+      ? `There are ${tens} groups of ten and ${ones} ones. How many in all?`
+      : `${tens * 10} + ${ones} = ?`;
+    return {
+      prompt,
+      voice: prompt,
+      visual: opts.fast ? { type: 'none', data: {} } : { type: 'baseten', data: { tens, ones } },
+      options: numOptions(n, 10, 99, 3, opts),
+      answer: n,
+      hints: ['Count tens first.', `Tens: ${tens * 10}, ones: ${ones}.`, `${tens * 10} + ${ones} = ${n}.`]
+    };
+  },
+  rounding(opts = {}) {
+    const a = rng(38, 49);
+    const b = rng(21, 29);
+    const answer = a + b;
+    const aRound = Math.ceil(a / 10) * 10;
+    const diff = aRound - a;
+    const prompt = opts.wordProblem
+      ? `A shop sells ${a} apples and ${b} oranges. How many fruit?`
+      : `${a} + ${b} = ?`;
+    return {
+      prompt,
+      voice: prompt,
+      visual: opts.fast ? { type: 'none', data: {} } : { type: 'numberline', data: { min: 30, max: 90, start: a, steps: b } },
+      options: numOptions(answer, 55, 85, 4, opts),
+      answer,
+      hints: [
+        `Round ${a} up to ${aRound}.`,
+        `${aRound} + ${b} = ${aRound + b}.`,
+        `Subtract ${diff}: ${aRound + b} − ${diff} = ${answer}.`
+      ]
+    };
+  },
+  mul_tricks(opts = {}) {
+    const useFive = Math.random() < 0.5;
+    const n = rng(2, 9);
+    if (useFive) {
+      const answer = 5 * n;
+      const prompt = opts.wordProblem
+        ? `${n} bags with 5 pencils each. How many pencils?`
+        : `5 × ${n} = ?`;
+      return {
+        prompt,
+        voice: prompt,
+        visual: opts.fast ? { type: 'none', data: {} } : { type: 'array', data: { rows: 5, cols: n } },
+        options: numOptions(answer, 5, 45, 4, opts),
+        answer,
+        hints: [
+          `5 × ${n} is half of 10 × ${n}.`,
+          `10 × ${n} = ${10 * n}.`,
+          `Half of ${10 * n} = ${answer}.`
+        ]
+      };
+    }
+    const answer = 9 * n;
+    const prompt = opts.wordProblem
+      ? `${n} boxes with 9 pencils each. How many pencils?`
+      : `9 × ${n} = ?`;
+    return {
+      prompt,
+      voice: prompt,
+      visual: opts.fast ? { type: 'none', data: {} } : { type: 'array', data: { rows: 9, cols: n } },
+      options: numOptions(answer, 9, 81, 4, opts),
+      answer,
+      hints: [
+        `9 × ${n} is 10 × ${n} minus ${n}.`,
+        `10 × ${n} = ${10 * n}.`,
+        `${10 * n} − ${n} = ${answer}.`
+      ]
+    };
   },
   arrays(opts = {}) {
     const rows = rng(2, 5);
     const cols = rng(2, 6);
     const answer = rows * cols;
+    const prompt = opts.wordProblem
+      ? `${rows} rows of ${cols} seats. How many seats?`
+      : `${rows} rows of ${cols} = ?`;
     return {
-      prompt: `${rows} rows of ${cols} = ?`,
-      voice: `${rows} rows of ${cols} — how many in all?`,
+      prompt,
+      voice: opts.wordProblem ? prompt : `${rows} rows of ${cols} — how many in all?`,
       visual: opts.fast ? { type: 'none', data: {} } : { type: 'array', data: { rows, cols } },
-      options: numOptions(answer, 2, rows * cols + 6, 4),
+      options: numOptions(answer, 2, rows * cols + 6, 4, opts),
       answer,
       hints: [
         `Count each row: ${cols} per row.`,
@@ -440,14 +802,42 @@ const Generators = {
   },
   fractions(opts = {}) {
     const denom = pick([4, 5, 6, 8]);
+    if (opts.fast) {
+      let a = rng(1, denom - 1);
+      let b = rng(1, denom - 1);
+      while (a === b) b = rng(1, denom - 1);
+      const answer = Math.max(a, b);
+      const nums = new Set([a, b]);
+      let guard = 0;
+      while (nums.size < 3 && guard++ < 100) nums.add(rng(1, denom - 1));
+      const options = shuffle([...nums]).map((n) => ({ label: `${n}/${denom}`, value: n }));
+      const prompt = opts.wordProblem
+        ? `A cake is cut into ${denom} equal slices. Which share is bigger: ${a}/${denom} or ${b}/${denom}?`
+        : `Which fraction is bigger: ${a}/${denom} or ${b}/${denom}?`;
+      return {
+        prompt,
+        voice: prompt,
+        visual: { type: 'none', data: {} },
+        options,
+        answer,
+        hints: [
+          `Both fractions have ${denom} equal parts.`,
+          `Compare the top numbers: ${a} and ${b}.`,
+          `${answer}/${denom} is bigger.`
+        ]
+      };
+    }
     const numer = rng(1, denom - 1);
     const others = shuffle(
       Array.from({ length: denom - 1 }, (_, i) => i + 1).filter((n) => n !== numer)
     ).slice(0, 2);
     const optsArr = shuffle([numer, ...others]);
+    const prompt = opts.wordProblem
+      ? `A pizza has ${denom} equal slices. ${numer} are eaten. What fraction is eaten?`
+      : 'What fraction is shaded?';
     return {
-      prompt: 'What fraction is shaded?',
-      voice: 'What fraction is shaded?',
+      prompt,
+      voice: prompt,
       visual: opts.fast ? { type: 'none', data: {} } : { type: 'fraction', data: { numerator: numer, denominator: denom } },
       options: optsArr.map((n) => ({ label: `${n}/${denom}`, value: n })),
       answer: numer,
@@ -465,6 +855,7 @@ function generateQuestion(skillKey, opts = {}) {
   if (!g) return null;
   const q = g(opts);
   q.skillKey = skillKey;
+  q.level = opts.level || 1;
   return q;
 }
 
@@ -584,6 +975,8 @@ function render() {
     case 'minuteSetup': return renderMinuteSetup();
     case 'minutePlay': return renderMinutePlay();
     case 'minuteEnd': return renderMinuteEnd();
+    case 'nextSteps': return renderNextSteps();
+    case 'certificate': return renderCertificate();
     default: return renderHome();
   }
 }
@@ -651,11 +1044,17 @@ function renderWelcome() {
   });
 }
 // ---------- Home ----------
+
 function renderHome() {
   const app = $('#app');
   const profile = Profiles.get(Profiles.activeId());
   if (!profile) { S.screen = 'welcome'; return render(); }
   S.profileId = profile.id;
+
+  const progress = Profiles.progress(S.profileId);
+  const band = profile.band || '3-5';
+  const bandSkills = Object.keys(SKILLS).filter((k) => SKILLS[k].band === band);
+  const allBandMastered = bandSkills.length > 0 && bandSkills.every((k) => skillLevel(getSkill(progress, k)) >= 1);
 
   app.innerHTML = `
     <header class="header"><h1>MathSprout</h1><span class="header-slot"></span></header>
@@ -673,10 +1072,18 @@ function renderHome() {
         </div>
         <button class="back" style="margin-left:auto;background:var(--accent-xl);color:var(--accent-d)" data-nav="settings">⚙</button>
       </div>
+      ${allBandMastered ? `
+        <button class="next-banner" data-nav="nextSteps">
+          🏆 All ${BAND_LABEL[band]} skills mastered — open Next steps
+        </button>` : ''}
       <div class="menu">
         <button class="menu-card" data-nav="skills">
           <span class="menu-icon">🎯</span>
           <div><div class="menu-title">Practice skills</div><div class="menu-desc">Adaptive, mastery-based</div></div>
+        </button>
+        <button class="menu-card" data-nav="nextSteps">
+          <span class="menu-icon">🏆</span>
+          <div><div class="menu-title">Next steps</div><div class="menu-desc">Challenge, badges & certificate</div></div>
         </button>
         <button class="menu-card" data-nav="minuteSetup">
           <span class="menu-icon">⏱</span>
@@ -701,11 +1108,14 @@ function renderHome() {
   const installBtn = $('#install-now');
   if (installBtn) installBtn.addEventListener('click', doInstall);
 }
-
 // ---------- Skill map ----------
 function renderSkillMap() {
   const app = $('#app');
   const progress = Profiles.progress(S.profileId);
+  const band = Profiles.get(S.profileId)?.band || '3-5';
+  const bandSkills = Object.keys(SKILLS).filter((k) => SKILLS[k].band === band);
+  const allBandMastered = bandSkills.length > 0 && bandSkills.every((k) => skillLevel(getSkill(progress, k)) >= 1);
+  const now = Date.now();
 
   let html = `
     <header class="header">
@@ -713,25 +1123,33 @@ function renderSkillMap() {
       <h1>Skills</h1>
       <span class="header-slot"></span>
     </header>
-    <main class="container">`;
+    <main class="container">
+      ${allBandMastered ? `
+        <button class="next-banner" data-nav="nextSteps">
+          🏆 All ${BAND_LABEL[band]} skills mastered — open Next steps
+        </button>` : ''}`;
 
-  BANDS.forEach((band) => {
-    const bandSkills = Object.keys(SKILLS).filter((k) => SKILLS[k].band === band);
-    html += `<h2 class="section-title">${BAND_LABEL[band]}</h2><div class="skill-grid">`;
-    bandSkills.forEach((key) => {
+  BANDS.forEach((b) => {
+    const keys = Object.keys(SKILLS).filter((k) => SKILLS[k].band === b);
+    html += `<h2 class="section-title">${BAND_LABEL[b]}</h2><div class="skill-grid">`;
+    keys.forEach((key) => {
       const def = SKILLS[key];
       const state = getSkill(progress, key);
       const unlocked = isUnlocked(progress, key);
-      const mastered = state.mastered;
+      const lvl = skillLevel(state);
+      const mastered = lvl >= 1;
       const cls = !unlocked ? 'locked' : mastered ? 'mastered' : '';
-      const badge = !unlocked ? '🔒' : mastered ? '✅' : '›';
-      const meta = !unlocked
-        ? 'Locked — finish earlier skills'
-        : mastered
-          ? `Mastered · ${accuracyOf(state)}%`
-          : state.total > 0
-            ? `${state.correct}/${state.total} correct`
-            : 'Tap to practise';
+      const badge = !unlocked ? '🔒' : mastered ? LEVEL_MEDAL[lvl] : '›';
+      const due = mastered && state.lastSeen && (now - state.lastSeen) > 7 * 86400000;
+      let meta;
+      if (!unlocked) meta = 'Locked — finish earlier skills';
+      else if (lvl >= 3) meta = `Gold · ${accuracyOf(state)}%`;
+      else if (lvl === 2) meta = `Silver · ${accuracyOf(state)}% · tap for Gold`;
+      else if (lvl === 1) meta = `Bronze · ${accuracyOf(state)}% · tap for Silver`;
+      else if (state.total > 0) meta = `${state.correct}/${state.total} correct`;
+      else meta = 'Tap to practise';
+      if (due) meta += ' · review due';
+
       html += `
         <button class="skill-card ${cls}" ${unlocked ? `data-skill="${key}"` : 'disabled'}>
           <span class="skill-icon">${def.icon}</span>
@@ -745,41 +1163,53 @@ function renderSkillMap() {
     html += `</div>`;
   });
 
-  html += `</main>`;
+  html += `<button class="secondary" data-nav="nextSteps" style="margin-top:16px">Next steps & medals</button></main>`;
   app.innerHTML = html;
 }
 
 // ---------- Session start ----------
-function startSession(skillKey) {
+function startSession(skillKey, opts = {}) {
   const progress = Profiles.progress(S.profileId);
   const band = Profiles.get(S.profileId)?.band || '3-5';
   const length = band === '3-5' ? 5 : band === '6-7' ? 6 : 8;
-
+  const level = opts.level || 1;
+  const beforeLevel = skillLevel(getSkill(progress, skillKey));
   const questions = [];
+
   for (let i = 0; i < length; i++) {
-    const q = generateQuestion(skillKey);
+    const q = generateQuestion(skillKey, {
+      fast: level >= 2 || !!opts.fast,
+      level,
+      distractor: level >= 3 || !!opts.distractor,
+      wordProblem: level >= 3 || !!opts.wordProblem
+    });
     if (q) questions.push(q);
   }
 
-  Object.keys(progress).forEach((k) => {
-    const s = progress[k];
-    if (s.review > 0 && k !== skillKey && SKILLS[k]) {
-      const q = generateQuestion(k);
-      if (q) questions.splice(rng(0, questions.length), 0, q);
-      s.review = Math.max(0, s.review - 1);
-    }
-  });
+  if (level <= 1) {
+    Object.keys(progress).forEach((k) => {
+      const s = progress[k];
+      if (s.review > 0 && k !== skillKey && SKILLS[k]) {
+        const q = generateQuestion(k, { fast: false, level: 1 });
+        if (q) questions.splice(rng(0, questions.length), 0, q);
+        s.review = Math.max(0, s.review - 1);
+      }
+    });
+  }
 
   Profiles.saveProgress(S.profileId, progress);
   S.session = {
     skillKey,
-    questions: questions.slice(0, length + 2),
+    level,
+    challenge: false,
+    questions: questions.slice(0, level >= 2 ? length : length + 2),
     index: 0,
     answers: [],
     hintLevel: 0,
     answered: false,
     picked: null,
-    wasMasteredBefore: !!progress[skillKey]?.mastered
+    wasMasteredBefore: beforeLevel >= 1,
+    beforeLevel
   };
   nav('play');
 }
@@ -789,13 +1219,14 @@ function renderPlay() {
   const app = $('#app');
   const sess = S.session;
   if (!sess) return nav('skills');
-
-  if (sess.index >= sess.questions.length) {
-    return renderSessionEnd();
-  }
+  if (sess.index >= sess.questions.length) return renderSessionEnd();
 
   const q = sess.questions[sess.index];
   const total = sess.questions.length;
+  const isChallenge = !!sess.challenge;
+  const title = isChallenge ? 'Challenge' : SKILLS[sess.skillKey].label;
+  const backScreen = isChallenge ? 'nextSteps' : (sess.level >= 2 ? 'nextSteps' : 'skills');
+
   const dots = Array.from({ length: total }, (_, i) =>
     `<div class="progress-dot ${i < sess.index ? 'done' : i === sess.index ? 'current' : ''}"></div>`
   ).join('');
@@ -810,27 +1241,28 @@ function renderPlay() {
     return `<button class="opt-btn ${cls}" data-option="${opt.value}" ${sess.answered ? 'disabled' : ''}>${icon}${opt.label}</button>`;
   }).join('');
 
-  const hints = q.hints.slice(0, sess.hintLevel).map((h) =>
-    `<div class="hint-step">${h}</div>`
-  ).join('');
-
+  const hints = q.hints.slice(0, sess.hintLevel).map((h) => `<div class="hint-step">${h}</div>`).join('');
+  const visualHtml = q.visual && q.visual.type !== 'none'
+    ? `<div class="visual-wrap">${renderVisual(q.visual)}</div>`
+    : '';
+  const correctMsg = isChallenge ? 'Correct!' : `Yes! ${typeof q.answer === 'number' || typeof q.answer === 'string' ? q.answer : ''}`;
   const msg = sess.answered
     ? (sess.picked === q.answer
-        ? `<div class="msg ok">Yes! ${q.prompt.includes('?') ? q.answer : ''}</div>`
+        ? `<div class="msg ok">${correctMsg}</div>`
         : `<div class="msg try">${diagnose(q, sess.picked)}</div>`)
     : '';
 
   app.innerHTML = `
     <header class="header">
-      <button class="back" data-nav="skills">←</button>
-      <h1>${SKILLS[sess.skillKey].label}</h1>
+      <button class="back" data-nav="${backScreen}">←</button>
+      <h1>${title}</h1>
       <span class="header-slot"></span>
     </header>
     <main class="container">
       <div class="progress-bar">${dots}</div>
       <div class="question">${q.prompt}</div>
       <button class="voice-btn" id="say-again">🔊 Read aloud</button>
-      <div class="visual-wrap">${renderVisual(q.visual)}</div>
+      ${visualHtml}
       <div class="options">${optionsHtml}</div>
       ${msg}
       ${hints ? `<div class="hint-box">${hints}</div>` : ''}
@@ -843,14 +1275,11 @@ function renderPlay() {
   `;
 
   attachInteractive(q.visual);
-
   $('#say-again')?.addEventListener('click', () => Voice.speak(q.voice || q.prompt));
-
   $('#hint-btn')?.addEventListener('click', () => {
     sess.hintLevel = Math.min(sess.hintLevel + 1, q.hints.length);
     render();
   });
-
   $('#next-btn')?.addEventListener('click', () => {
     sess.index++;
     sess.answered = false;
@@ -870,35 +1299,279 @@ function diagnose(q, picked) {
 }
 
 // ---------- Session end ----------
+
 function renderSessionEnd() {
   const app = $('#app');
   const sess = S.session;
   const correct = sess.answers.filter((a) => a.correct).length;
   const total = sess.answers.length;
   const progress = Profiles.progress(S.profileId);
-  const state = getSkill(progress, sess.skillKey);
-  const justMastered = state.mastered && !sess.wasMasteredBefore;
+
+  let streak = 0, bestStreak = 0;
+  sess.answers.forEach((a) => {
+    if (a.correct) { streak++; bestStreak = Math.max(bestStreak, streak); }
+    else streak = 0;
+  });
+
+  if (sess.challenge) {
+    const upgrades = [];
+    Object.keys(sess.beforeLevels || {}).forEach((k) => {
+      const after = skillLevel(getSkill(progress, k));
+      if (after > (sess.beforeLevels[k] || 0)) {
+        upgrades.push(`${SKILLS[k].label}: ${LEVEL_MEDAL[after]} ${LEVEL_NAME[after]}`);
+      }
+    });
+    const emoji = correct >= 7 ? '🏆' : correct >= 5 ? '🌟' : '✨';
+    app.innerHTML = `
+      <header class="header">
+        <button class="back" data-nav="nextSteps">←</button>
+        <h1>Challenge complete</h1>
+        <span class="header-slot"></span>
+      </header>
+      <main class="container">
+        <div style="text-align:center;font-size:72px;margin:16px 0">${emoji}</div>
+        <div class="question">${correct} / ${total} correct</div>
+        <p class="subtitle">Best streak: ${bestStreak}${total ? ' · ' + Math.round((correct / total) * 100) + '% accuracy' : ''}</p>
+        ${upgrades.length
+          ? `<div class="msg ok">New medal${upgrades.length > 1 ? 's' : ''}: ${upgrades.join(', ')}</div>`
+          : `<div class="msg ok">Great challenge! Keep going to earn Silver & Gold.</div>`}
+        <button class="primary" id="challenge-again">Challenge again</button>
+        <button class="secondary" data-nav="nextSteps">Next steps</button>
+        <button class="ghost" data-nav="home">Home</button>
+      </main>
+    `;
+    $('#challenge-again')?.addEventListener('click', () => startChallenge());
+    return;
+  }
+
+  const afterLevel = skillLevel(getSkill(progress, sess.skillKey));
+  const before = sess.beforeLevel || 0;
+  const leveledUp = afterLevel > before;
+  const justMastered = afterLevel >= 1 && before < 1;
+  const nextLvl = Math.min(3, afterLevel + 1);
+  const nextLabel = afterLevel >= 1 ? `${LEVEL_MEDAL[nextLvl] || ''} ${LEVEL_NAME[nextLvl]}`.trim() : '';
 
   app.innerHTML = `
     <header class="header">
-      <button class="back" data-nav="skills">←</button>
+      <button class="back" data-nav="${sess.level >= 2 ? 'nextSteps' : 'skills'}">←</button>
       <h1>Session done</h1>
       <span class="header-slot"></span>
     </header>
     <main class="container">
-      <div style="text-align:center;font-size:72px;margin:20px 0">${justMastered ? '🌱' : '✨'}</div>
+      <div style="text-align:center;font-size:72px;margin:20px 0">${justMastered || leveledUp ? '🏅' : '✨'}</div>
       <div class="question">${correct} / ${total} correct</div>
-      ${justMastered
-        ? `<div class="msg ok">You mastered ${SKILLS[sess.skillKey].label}! A new skill may have unlocked.</div>`
-        : `<div class="msg ok">Nice practice!</div>`}
-      <button class="primary" data-nav="skills">Back to skills</button>
+      ${leveledUp
+        ? `<div class="msg ok">You earned ${LEVEL_MEDAL[afterLevel]} ${LEVEL_NAME[afterLevel]} in ${SKILLS[sess.skillKey].label}!</div>`
+        : (sess.level >= 2
+            ? `<div class="msg ok">Keep going for ${nextLabel} — 3 correct in a row!</div>`
+            : `<div class="msg ok">Nice practice!</div>`)}
+      ${sess.level >= 2 ? `<p class="subtitle">Best streak: ${bestStreak}</p>` : ''}
+      <button class="primary" data-nav="${sess.level >= 2 ? 'nextSteps' : 'skills'}">${sess.level >= 2 ? 'Next steps' : 'Back to skills'}</button>
       <button class="secondary" id="play-again">Play again</button>
+      ${sess.level < 2 ? `<button class="ghost" data-nav="home">Home</button>` : ''}
     </main>
   `;
 
-  $('#play-again')?.addEventListener('click', () => startSession(sess.skillKey));
+  $('#play-again')?.addEventListener('click', () => {
+    const after = skillLevel(getSkill(Profiles.progress(S.profileId), sess.skillKey));
+    if (sess.level >= 2) {
+      startSession(sess.skillKey, { level: Math.min(3, Math.max(2, after + 1)) });
+    } else if (after >= 1) {
+      startSession(sess.skillKey, { level: 2 });
+    } else {
+      startSession(sess.skillKey, { level: 1 });
+    }
+  });
 }
 
+// ---------- Challenge mode ----------
+function startChallenge(skillKeys = null) {
+  const progress = Profiles.progress(S.profileId);
+  const band = Profiles.get(S.profileId)?.band || '3-5';
+  const allMastered = Object.keys(SKILLS).filter((k) => skillLevel(getSkill(progress, k)) >= 1);
+
+  let pool = skillKeys && skillKeys.length
+    ? skillKeys
+    : allMastered.filter((k) => SKILLS[k].band === band);
+  if (!pool.length) pool = allMastered;
+  if (!pool.length) pool = Object.keys(SKILLS).filter((k) => isUnlocked(progress, k));
+  if (!pool.length) pool = ['count_1_5'];
+
+  const count = 8;
+  const questions = [];
+  let bag = shuffle(pool);
+  let bagIdx = 0;
+
+  for (let i = 0; i < count; i++) {
+    if (bagIdx >= bag.length) { bag = shuffle(pool); bagIdx = 0; }
+    const k = bag[bagIdx++];
+    const lvlNow = skillLevel(getSkill(progress, k));
+    let qLevel = 2;
+    if (lvlNow >= 3) qLevel = 3;
+    else if (lvlNow >= 2) qLevel = Math.random() < 0.7 ? 3 : 2;
+
+    const q = generateQuestion(k, {
+      fast: true,
+      level: qLevel,
+      distractor: qLevel >= 3,
+      wordProblem: qLevel >= 3
+    });
+    if (q) {
+      q.challengeLevel = qLevel;
+      questions.push(q);
+    }
+  }
+
+  const beforeLevels = {};
+  pool.forEach((k) => { beforeLevels[k] = skillLevel(getSkill(progress, k)); });
+
+  S.session = {
+    skillKey: 'challenge',
+    level: 2,
+    challenge: true,
+    questions,
+    index: 0,
+    answers: [],
+    hintLevel: 0,
+    answered: false,
+    picked: null,
+    beforeLevels
+  };
+  nav('play');
+}
+
+// ---------- Next steps hub ----------
+function renderNextSteps() {
+  const app = $('#app');
+  const profile = Profiles.get(S.profileId);
+  if (!profile) return nav('home');
+  const progress = Profiles.progress(S.profileId);
+  const band = profile.band || '3-5';
+  const bandSkills = Object.keys(SKILLS).filter((k) => SKILLS[k].band === band);
+  const mastered = Object.keys(SKILLS).filter((k) => skillLevel(getSkill(progress, k)) >= 1);
+  const masteredBand = bandSkills.filter((k) => skillLevel(getSkill(progress, k)) >= 1);
+  const allBandMastered = bandSkills.length > 0 && masteredBand.length === bandSkills.length;
+  const allMastered = mastered.length === Object.keys(SKILLS).length;
+
+  const now = Date.now();
+  const due = mastered.filter((k) => {
+    const s = getSkill(progress, k);
+    return s.lastSeen && (now - s.lastSeen) > 7 * 86400000;
+  });
+
+  const medalRows = Object.keys(SKILLS).map((k) => {
+    const lvl = skillLevel(getSkill(progress, k));
+    if (lvl < 1) return '';
+    const s = getSkill(progress, k);
+    return `
+      <div class="stat">
+        <div>
+          <div class="stat-label">${LEVEL_MEDAL[lvl]} ${SKILLS[k].label}</div>
+          <div class="stat-detail">${LEVEL_NAME[lvl]} · ${accuracyOf(s)}%${due.includes(k) ? ' · review due' : ''}</div>
+        </div>
+        <div class="stat-acc">${LEVEL_MEDAL[lvl]}</div>
+      </div>`;
+  }).join('');
+
+  const nextIdeas = NEXT_IDEAS[band] || [];
+
+  app.innerHTML = `
+    <header class="header">
+      <button class="back" data-nav="home">←</button>
+      <h1>Next steps</h1>
+      <span class="header-slot"></span>
+    </header>
+    <main class="container">
+      <p class="subtitle">${esc(profile.name)} · ${BAND_LABEL[band]}</p>
+      ${allBandMastered ? `<div class="msg ok">🏆 All ${BAND_LABEL[band]} skills mastered!</div>` : ''}
+      ${allMastered ? `<div class="msg ok">🌟 All skills mastered — amazing!</div>` : ''}
+
+      <div class="report-card">
+        <h3>Challenge mode</h3>
+        <p>8 mixed questions from your mastered skills. No visuals. Earn Silver & Gold medals.</p>
+        <button class="primary" id="start-challenge" ${mastered.length === 0 ? 'disabled' : ''} style="margin-top:10px">
+          ${mastered.length === 0 ? 'Master a skill first' : 'Start challenge'}
+        </button>
+      </div>
+
+      ${due.length ? `
+      <div class="report-card">
+        <h3>Review due</h3>
+        <p>${due.length} mastered skill${due.length > 1 ? 's' : ''} haven't been practised for 7+ days.</p>
+        <button class="secondary" id="start-review" style="margin-top:10px">Review now</button>
+      </div>` : ''}
+
+      <h2 class="section-title">Medal wall</h2>
+      <div class="stats">${medalRows || '<p class="subtitle">No medals yet — master a skill to earn Bronze.</p>'}</div>
+
+      <h2 class="section-title">Certificate</h2>
+      <div class="report-card">
+        <p>Print or save a progress certificate for ${esc(profile.name)}.</p>
+        <button class="secondary" data-nav="certificate" style="margin-top:10px">View certificate</button>
+      </div>
+
+      <h2 class="section-title">What to learn next</h2>
+      ${nextIdeas.map((idea) => `
+        <div class="report-card">
+          <h3>${idea.title}</h3>
+          <p>${idea.desc}</p>
+        </div>`).join('')}
+
+      <button class="secondary" data-nav="skills">Open skill map</button>
+      <button class="ghost" data-nav="home">Home</button>
+    </main>
+  `;
+
+  $('#start-challenge')?.addEventListener('click', () => startChallenge());
+  $('#start-review')?.addEventListener('click', () => startChallenge(due));
+}
+
+// ---------- Certificate ----------
+function renderCertificate() {
+  const app = $('#app');
+  const profile = Profiles.get(S.profileId);
+  if (!profile) return nav('home');
+  const progress = Profiles.progress(S.profileId);
+  const band = profile.band || '3-5';
+  const bandSkills = Object.keys(SKILLS).filter((k) => SKILLS[k].band === band);
+  const mastered = Object.keys(SKILLS).filter((k) => skillLevel(getSkill(progress, k)) >= 1);
+  const bandMastered = bandSkills.filter((k) => skillLevel(getSkill(progress, k)) >= 1);
+  const allBand = bandSkills.length > 0 && bandMastered.length === bandSkills.length;
+  const dateStr = new Date().toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
+
+  const rows = mastered.map((k) => {
+    const lvl = skillLevel(getSkill(progress, k));
+    return `<li>${LEVEL_MEDAL[lvl]} ${SKILLS[k].label} — ${LEVEL_NAME[lvl]}</li>`;
+  }).join('');
+
+  app.innerHTML = `
+    <header class="header">
+      <button class="back" data-nav="nextSteps">←</button>
+      <h1>Certificate</h1>
+      <span class="header-slot"></span>
+    </header>
+    <main class="container">
+      <div class="cert" id="cert">
+        <div class="cert-seal">🏅</div>
+        <h2>MathSprout Certificate</h2>
+        <p class="cert-sub">This certifies that</p>
+        <h1 class="cert-name">${esc(profile.name)}</h1>
+        <p class="cert-sub">has been practising maths with MathSprout</p>
+        ${allBand ? `<p class="cert-award">Completed all ${BAND_LABEL[band]} skills!</p>` : `<p class="cert-award">${mastered.length} skill${mastered.length === 1 ? '' : 's'} mastered</p>`}
+        <div class="cert-medals">
+          ${mastered.length ? `<ul>${rows}</ul>` : '<p>No medals yet — master a skill to earn one.</p>'}
+        </div>
+        <div class="cert-foot">
+          <span>${dateStr}</span>
+          <span>MathSprout</span>
+        </div>
+      </div>
+      <button class="primary" id="print-cert" style="margin-top:16px">Print / Save as PDF</button>
+      <button class="secondary" data-nav="nextSteps">Back to next steps</button>
+    </main>
+  `;
+  $('#print-cert')?.addEventListener('click', () => window.print());
+}
 // ---------- Visual renderer ----------
 function renderVisual(visual) {
   if (!visual) return '';
@@ -1652,9 +2325,16 @@ document.addEventListener('click', (e) => {
   }
 
   if (btn.dataset.skill) {
-    Sound.init();
-    return startSession(btn.dataset.skill);
+  Sound.init();
+  const key = btn.dataset.skill;
+  const progress = Profiles.progress(S.profileId);
+  const cur = skillLevel(getSkill(progress, key));
+  if (cur >= 1) {
+    const nextLvl = Math.min(3, cur + 1);
+    return startSession(key, { level: nextLvl });
   }
+  return startSession(key, { level: 1 });
+}
 
   if (btn.dataset.trick) {
     S.trickId = btn.dataset.trick;
@@ -1709,27 +2389,28 @@ document.addEventListener('click', (e) => {
   }
 
   if (btn.dataset.option !== undefined && S.screen === 'play') {
-    const sess = S.session;
-    if (!sess || sess.answered) return;
-    const q = sess.questions[sess.index];
-    let picked = btn.dataset.option;
-    const numericAnswer = typeof q.answer === 'number';
-    const parsed = numericAnswer ? Number(picked) : picked;
-    const correct = parsed === q.answer;
+  const sess = S.session;
+  if (!sess || sess.answered) return;
+  const q = sess.questions[sess.index];
+  let picked = btn.dataset.option;
+  const numericAnswer = typeof q.answer === 'number';
+  const parsed = numericAnswer ? Number(picked) : picked;
+  const correct = parsed === q.answer;
+  const qLevel = q.challengeLevel || sess.level || 1;
 
-    sess.answered = true;
-    sess.picked = parsed;
-    sess.answers.push({ correct, skill: q.skillKey });
+  sess.answered = true;
+  sess.picked = parsed;
+  sess.answers.push({ correct, skill: q.skillKey, level: qLevel });
 
-    const progress = Profiles.progress(S.profileId);
-    recordAnswer(progress, q.skillKey, correct);
-    Profiles.saveProgress(S.profileId, progress);
+  const progress = Profiles.progress(S.profileId);
+  recordAnswer(progress, q.skillKey, correct, qLevel);
+  Profiles.saveProgress(S.profileId, progress);
 
-    if (correct) { Sound.correct(); haptic(15); }
-    else { Sound.wrong(); }
+  if (correct) { Sound.correct(); haptic(15); }
+  else { Sound.wrong(); }
 
-    return render();
-  }
+  return render();
+}
 });
 
 // ---------- PWA install ----------
