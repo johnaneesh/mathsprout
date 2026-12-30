@@ -313,8 +313,9 @@ Object.assign(Generators, {
 });
 
 // ---------- 4. New visuals ----------
-const _origRenderVisual = renderVisual;
 
+if (!window._msOrigRenderVisual) {
+  window._msOrigRenderVisual = renderVisual;
 renderVisual = function (visual) {
   if (!visual) return '';
   const { type, data } = visual;
@@ -413,8 +414,8 @@ renderVisual = function (visual) {
     return `<div class="tally-wrap">${group().repeat(full)}<div class="tally-group">${restMarks}</div></div>`;
   }
 
-  return _origRenderVisual(visual);
+    return window._msOrigRenderVisual(visual);
 };
 
-// ---------- 5. Re-render now that new skills exist ----------
-if (typeof render === 'function') render();
+  if (typeof render === 'function') render();
+}
