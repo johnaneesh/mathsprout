@@ -1,0 +1,37 @@
+/* Phase 2 visuals */
+.two-tenframes{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.tf-frame{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:6px;background:var(--surface);border-radius:8px;border:1px solid var(--line)}
+.tf-cell{width:22px;height:22px;border:2px solid var(--accent);border-radius:50%}
+.tf-cell.filled{background:var(--accent)}
+
+.dots-crossed-wrap{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:300px}
+.dc-dot{width:22px;height:22px;border-radius:50%;background:var(--accent);position:relative}
+.dc-dot.crossed{background:var(--muted-2);opacity:.5}
+.dc-dot.crossed::after{content:'✕';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px}
+
+.add-dots-wrap{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center}
+.add-group{display:flex;flex-wrap:wrap;gap:4px;max-width:120px;justify-content:center}
+.add-plus{font-size:24px;font-weight:700;color:var(--accent-d)}
+
+.shape-wrap{display:flex;justify-content:center}
+.shape-svg{width:120px;height:120px}
+
+.groups-wrap{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.group-box{background:var(--surface-2);border:2px solid var(--line);border-radius:12px;padding:8px;display:flex;flex-wrap:wrap;gap:4px;justify-content:center;max-width:100px}
+.group-dot{width:16px;height:16px;border-radius:50%;background:var(--accent);display:inline-block;margin:2px}
+
+.share-wrap{display:flex;flex-direction:column;align-items:center;gap:12px}
+.share-total{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;max-width:300px}
+.share-groups{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.share-box{width:60px;height:60px;border:2px dashed var(--accent);border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px}
+
+.clock-wrap{display:flex;justify-content:center}
+.clock-svg{width:140px;height:140px}
+
+.coins-wrap{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.coin{width:44px;height:44px;border-radius:50%;background:#fbbf24;border:3px solid #b45309;display:flex;align-items:center;justify-content:center;font-weight:700;color:#78350f;font-size:16px;box-shadow:inset 0 0 0 2px #fde68a}
+
+.tally-wrap{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;align-items:flex-end;min-height:60px}
+.tally-group{display:flex;gap:2px;align-items:flex-end}
+.tally-mark{width:4px;height:34px;background:var(--ink);border-radius:2px}
+.tally-slash{width:34px;height:4px;background:var(--ink);border-radius:2px;transform:rotate(-25deg);margin-left:-30px;margin-bottom:15px}
