@@ -1,7 +1,8 @@
-const CACHE = 'mathsprout-v10.6.0';
+const CACHE = 'mathsprout-v10.7.0';
 const ASSETS = [
   './', './index.html', './styles.css', './app.js',
   './phase2.css', './phase2.js',
+  './phase3.css', './phase3.js',
   './manifest.json', './icons/icon-192.svg', './icons/icon-512.svg'
 ];
 
