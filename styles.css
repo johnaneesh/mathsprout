@@ -360,6 +360,7 @@ button:disabled{opacity:.55;cursor:not-allowed}
 .mm-visual{min-height:0;padding:10px;margin-bottom:12px}
 .mm-tip{text-align:center;font-size:12px;color:var(--muted);margin-top:6px}
 .mm-end-emoji{text-align:center;font-size:72px;margin:12px 0}
+
 /* ---------- Phase 1: Next steps, medals, certificate ---------- */
 .next-banner{
   display:block;width:100%;text-align:left;padding:14px 16px;margin-bottom:14px;
@@ -387,4 +388,3 @@ button:disabled{opacity:.55;cursor:not-allowed}
   .container{max-width:none;padding:0}
   .cert{border:4px double #000;box-shadow:none;page-break-inside:avoid}
 }
-
