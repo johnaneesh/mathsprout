@@ -1,6 +1,6 @@
 /* ============================================================
-   MathSprout — consolidated app.js
-   Core + Mastery + Tricks + Parent Tools + Minute Math + Themes
+   MathSprout — complete consolidated app.js
+   Core + Profiles + Themes + Tricks + Minute Math + Phase 1
    ============================================================ */
 
 // ---------- Utilities ----------
@@ -123,6 +123,7 @@ const ACTIVITIES = {
   arrays:       'Draw 3 rows of 4 dots. Ask: how many dots?',
   fractions:    'Cut an apple or toast in half, then quarters. Name each piece.'
 };
+
 const NEXT_IDEAS = {
   '3-5': [
     { title: 'Count 11–20', desc: 'Use two ten-frames: fill one, then some more. Say “10 and 4 is 14”.' },
@@ -278,213 +279,6 @@ function haptic(ms) {
   try { if ('vibrate' in navigator) navigator.vibrate(ms); } catch {}
 }
 
-// ---------- Options helper ----------
-function numOptions(answer, min, max, count = 3) {
-  const set = new Set([answer]);
-  let guard = 0;
-  while (set.size < count && guard++ < 200) {
-    const n = rng(min, max);
-    if (n !== answer) set.add(n);
-  }
-  return shuffle([...set]).map((n) => ({ label: String(n), value: n }));
-}
-
-// ---------- Question generators ----------
-const Generators = {
-  count_1_5(opts = {}) {
-    const target = rng(1, 5);
-    return {
-      prompt: 'How many dots?',
-      voice: 'How many dots?',
-      visual: { type: 'dots', data: { count: target, interactive: !opts.fast } },
-      options: numOptions(target, 1, 5),
-      answer: target,
-      hints: ['Tap each dot to count them.', `Count slowly: 1, 2, ... ${target}.`, `There are ${target} dots.`]
-    };
-  },
-  count_6_10(opts = {}) {
-    const target = rng(6, 10);
-    return {
-      prompt: 'How many dots?',
-      voice: 'How many dots?',
-      visual: { type: 'dots', data: { count: target, interactive: !opts.fast } },
-      options: numOptions(target, 5, 10),
-      answer: target,
-      hints: ['Tap each dot to count them.', 'Count in two groups of five.', `There are ${target} dots.`]
-    };
-  },
-  compare_5(opts = {}) {
-    const left = rng(1, 5);
-    let right = rng(1, 5);
-    if (left === right && Math.random() < 0.6) right = rng(1, 5);
-    const answer = left > right ? 'left' : left < right ? 'right' : 'same';
-    return {
-      prompt: 'Which side has more dots?',
-      voice: 'Which side has more dots?',
-      visual: opts.fast ? { type: 'none', data: {} } : { type: 'compare', data: { left, right } },
-      options: [
-        { label: 'Left', value: 'left' },
-        { label: 'Right', value: 'right' },
-        { label: 'Same', value: 'same' }
-      ],
-      answer,
-      hints: ['Count each side.', 'Which side has more dots?', `The ${answer} side has more.`]
-    };
-  },
-  bonds_5(opts = {}) {
-    const a = rng(0, 5);
-    const answer = 5 - a;
-    return {
-      prompt: `${a} + ? = 5`,
-      voice: `${a} plus what makes 5?`,
-      visual: { type: 'tenframe', data: { filled: a, total: 5 } },
-      options: numOptions(answer, 0, 5),
-      answer,
-      hints: ['Count the empty spaces.', 'How many empty spaces?', `${a} + ${answer} = 5.`]
-    };
-  },
-  bonds_10(opts = {}) {
-    const a = rng(1, 9);
-    const answer = 10 - a;
-    return {
-      prompt: `${a} + ? = 10`,
-      voice: `${a} plus what makes 10?`,
-      visual: { type: 'tenframe', data: { filled: a, total: 10 } },
-      options: numOptions(answer, 0, 10),
-      answer,
-      hints: ['Count the empty spaces.', 'How many empty spaces?', `${a} + ${answer} = 10.`]
-    };
-  },
-  make_10(opts = {}) {
-    const a = rng(6, 9);
-    const b = rng(5, 9);
-    const need = 10 - a;
-    const rest = b - need;
-    const answer = a + b;
-    return {
-      prompt: `${a} + ${b} = ?`,
-      voice: `${a} plus ${b}`,
-      visual: opts.fast ? { type: 'none', data: {} } : { type: 'make10', data: { a, b } },
-      options: numOptions(answer, 10, 20, 4),
-      answer,
-      hints: [
-        `Split ${b} into ${need} + ${rest}.`,
-        `${a} + ${need} = 10.`,
-        `10 + ${rest} = ${answer}.`
-      ]
-    };
-  },
-  doubles_10(opts = {}) {
-    const a = rng(1, 5);
-    const answer = a + a;
-    return {
-      prompt: `${a} + ${a} = ?`,
-      voice: `${a} plus ${a}`,
-      visual: opts.fast ? { type: 'none', data: {} } : { type: 'compare', data: { left: a, right: a } },
-      options: numOptions(answer, 2, 10),
-      answer,
-      hints: ['Double means two equal groups.', `Count ${a} and ${a} together.`, `${a} + ${a} = ${answer}.`]
-    };
-  },
-  near_doubles(opts = {}) {
-    const a = rng(2, 5);
-    const b = a + 1;
-    const answer = a + b;
-    return {
-      prompt: `${a} + ${b} = ?`,
-      voice: `${a} plus ${b}`,
-      visual: opts.fast ? { type: 'none', data: {} } : { type: 'compare', data: { left: a, right: b } },
-      options: numOptions(answer, 3, 12),
-      answer,
-      hints: [`Double ${a}: ${a} + ${a} = ${a + a}.`, `Then add 1 more.`, `${a + a} + 1 = ${answer}.`]
-    };
-  },
-  count_on(opts = {}) {
-    const a = rng(5, 9);
-    const b = rng(2, 4);
-    const answer = a + b;
-    return {
-      prompt: `${a} + ${b} = ?`,
-      voice: `Start at ${a}, count on ${b}.`,
-      visual: opts.fast ? { type: 'none', data: {} } : { type: 'numberline', data: { min: 0, max: 15, start: a, steps: b } },
-      options: numOptions(answer, a + 1, a + 5),
-      answer,
-      hints: [`Start at ${a}.`, `Count on ${b}: ${a + 1}, ${a + 2}...`, `${a} + ${b} = ${answer}.`]
-    };
-  },
-  place_value(opts = {}) {
-    const tens = rng(2, 9);
-    const ones = rng(1, 9);
-    const n = tens * 10 + ones;
-    if (Math.random() < 0.5) {
-      return {
-        prompt: `${n} has how many tens?`,
-        voice: `How many tens in ${n}?`,
-        visual: opts.fast ? { type: 'none', data: {} } : { type: 'baseten', data: { tens, ones } },
-        options: numOptions(tens, 1, 10),
-        answer: tens,
-        hints: ['Tens are the long rods.', 'Count the rods.', `${n} has ${tens} tens.`]
-      };
-    }
-    return {
-      prompt: `${tens * 10} + ${ones} = ?`,
-      voice: `${tens * 10} plus ${ones}`,
-      visual: opts.fast ? { type: 'none', data: {} } : { type: 'baseten', data: { tens, ones } },
-      options: numOptions(n, 10, 99),
-      answer: n,
-      hints: ['Count tens first.', `Tens: ${tens * 10}, ones: ${ones}.`, `${tens * 10} + ${ones} = ${n}.`]
-    };
-  },
-  rounding(opts = {}) {
-    const a = rng(38, 49);
-    const b = rng(21, 29);
-    const answer = a + b;
-    const aRound = Math.ceil(a / 10) * 10;
-    const diff = aRound - a;
-    return {
-      prompt: `${a} + ${b} = ?`,
-      voice: `${a} plus ${b}`,
-      visual: opts.fast ? { type: 'none', data: {} } : { type: 'numberline', data: { min: 30, max: 90, start: a, steps: b } },
-      options: numOptions(answer, 55, 85, 4),
-      answer,
-      hints: [
-        `Round ${a} up to ${aRound}.`,
-        `${aRound} + ${b} = ${aRound + b}.`,
-        `Subtract ${diff}: ${aRound + b} − ${diff} = ${answer}.`
-      ]
-    };
-  },
-  mul_tricks(opts = {}) {
-    const useFive = Math.random() < 0.5;
-    const n = rng(2, 9);
-    if (useFive) {
-      const answer = 5 * n;
-      return {
-        prompt: `5 × ${n} = ?`,
-        voice: `Five times ${n}`,
-        visual: opts.fast ? { type: 'none', data: {} } : { type: 'array', data: { rows: 5, cols: n } },
-        options: numOptions(answer, 5, 45, 4),
-        answer,
-        hints: [
-          `5 × ${n} is half of 10 × ${n}.`,
-          `10 × ${n} = ${10 * n}.`,
-          `Half of ${10 * n} = ${answer}.`
-        ]
-      };
-    }
-    const answer = 9 * n;
-    return {
-      prompt: `9 × ${n} = ?`,
-      voice: `Nine times ${n}`,
-      visual: opts.fast ? { type: 'none', data: {} } : { type: 'array', data: { rows: 9, cols: n } },
-      options: numOptions(answer, 9, 81, 4),
-      answer,
-      hints: [
-        `9 × ${n} is 10 × ${n} minus ${n}.`,
-        `10 × ${n} = ${10 * n}.`,
-        `${10 * n} − ${n} = ${answer}.`
-      ]
-    };
 // ---------- Options helper ----------
 function numOptions(answer, min, max, count = 3, opts = {}) {
   const set = new Set([answer]);
@@ -935,7 +729,6 @@ const S = {
   addProfileMode: false
 };
 
-
 // ---------- Toast ----------
 function toast(msg, ms = 2200) {
   const el = $('#toast');
@@ -1043,8 +836,8 @@ function renderWelcome() {
     render();
   });
 }
-// ---------- Home ----------
 
+// ---------- Home ----------
 function renderHome() {
   const app = $('#app');
   const profile = Profiles.get(Profiles.activeId());
@@ -1108,6 +901,7 @@ function renderHome() {
   const installBtn = $('#install-now');
   if (installBtn) installBtn.addEventListener('click', doInstall);
 }
+
 // ---------- Skill map ----------
 function renderSkillMap() {
   const app = $('#app');
@@ -1299,7 +1093,6 @@ function diagnose(q, picked) {
 }
 
 // ---------- Session end ----------
-
 function renderSessionEnd() {
   const app = $('#app');
   const sess = S.session;
@@ -1572,6 +1365,7 @@ function renderCertificate() {
   `;
   $('#print-cert')?.addEventListener('click', () => window.print());
 }
+
 // ---------- Visual renderer ----------
 function renderVisual(visual) {
   if (!visual) return '';
@@ -1781,11 +1575,12 @@ function renderDashboard() {
   const rows = Object.keys(SKILLS).map((k) => {
     const s = getSkill(progress, k);
     if (s.total === 0) return '';
+    const lvl = skillLevel(s);
     return `
       <div class="stat">
         <div>
-          <div class="stat-label">${SKILLS[k].label}</div>
-          <div class="stat-detail">${s.correct}/${s.total} correct${s.mastered ? ' · mastered' : ''}</div>
+          <div class="stat-label">${lvl >= 1 ? LEVEL_MEDAL[lvl] + ' ' : ''}${SKILLS[k].label}</div>
+          <div class="stat-detail">${s.correct}/${s.total} correct${lvl >= 1 ? ' · ' + LEVEL_NAME[lvl] : ''}</div>
         </div>
         <div class="stat-acc ${s.mastered ? 'mastered' : ''}">${accuracyOf(s)}%</div>
       </div>`;
@@ -1974,11 +1769,11 @@ function renderSettings() {
     }
   });
 
-$('#add-profile').onclick = () => {
-  S.addProfileMode = true;
-  S.screen = 'welcome';
-  render();
-};
+  $('#add-profile').onclick = () => {
+    S.addProfileMode = true;
+    S.screen = 'welcome';
+    render();
+  };
 
   $$('[data-theme-id]').forEach((b) => b.onclick = () => {
     Theme.set(b.dataset.themeId);
@@ -2214,7 +2009,6 @@ function renderMinuteSetup() {
   `;
 }
 
-
 function renderMinutePlay() {
   const app = $('#app');
   if (!MMSession || !MMSession.q) return nav('minuteSetup');
@@ -2325,16 +2119,16 @@ document.addEventListener('click', (e) => {
   }
 
   if (btn.dataset.skill) {
-  Sound.init();
-  const key = btn.dataset.skill;
-  const progress = Profiles.progress(S.profileId);
-  const cur = skillLevel(getSkill(progress, key));
-  if (cur >= 1) {
-    const nextLvl = Math.min(3, cur + 1);
-    return startSession(key, { level: nextLvl });
+    Sound.init();
+    const key = btn.dataset.skill;
+    const progress = Profiles.progress(S.profileId);
+    const cur = skillLevel(getSkill(progress, key));
+    if (cur >= 1) {
+      const nextLvl = Math.min(3, cur + 1);
+      return startSession(key, { level: nextLvl });
+    }
+    return startSession(key, { level: 1 });
   }
-  return startSession(key, { level: 1 });
-}
 
   if (btn.dataset.trick) {
     S.trickId = btn.dataset.trick;
@@ -2343,7 +2137,7 @@ document.addEventListener('click', (e) => {
 
   if (btn.dataset.practice) {
     Sound.init();
-    return startSession(btn.dataset.practice);
+    return startSession(btn.dataset.practice, { level: 1 });
   }
 
   if (btn.dataset.mmSkill) {
@@ -2389,28 +2183,28 @@ document.addEventListener('click', (e) => {
   }
 
   if (btn.dataset.option !== undefined && S.screen === 'play') {
-  const sess = S.session;
-  if (!sess || sess.answered) return;
-  const q = sess.questions[sess.index];
-  let picked = btn.dataset.option;
-  const numericAnswer = typeof q.answer === 'number';
-  const parsed = numericAnswer ? Number(picked) : picked;
-  const correct = parsed === q.answer;
-  const qLevel = q.challengeLevel || sess.level || 1;
+    const sess = S.session;
+    if (!sess || sess.answered) return;
+    const q = sess.questions[sess.index];
+    let picked = btn.dataset.option;
+    const numericAnswer = typeof q.answer === 'number';
+    const parsed = numericAnswer ? Number(picked) : picked;
+    const correct = parsed === q.answer;
+    const qLevel = q.challengeLevel || sess.level || 1;
 
-  sess.answered = true;
-  sess.picked = parsed;
-  sess.answers.push({ correct, skill: q.skillKey, level: qLevel });
+    sess.answered = true;
+    sess.picked = parsed;
+    sess.answers.push({ correct, skill: q.skillKey, level: qLevel });
 
-  const progress = Profiles.progress(S.profileId);
-  recordAnswer(progress, q.skillKey, correct, qLevel);
-  Profiles.saveProgress(S.profileId, progress);
+    const progress = Profiles.progress(S.profileId);
+    recordAnswer(progress, q.skillKey, correct, qLevel);
+    Profiles.saveProgress(S.profileId, progress);
 
-  if (correct) { Sound.correct(); haptic(15); }
-  else { Sound.wrong(); }
+    if (correct) { Sound.correct(); haptic(15); }
+    else { Sound.wrong(); }
 
-  return render();
-}
+    return render();
+  }
 });
 
 // ---------- PWA install ----------
