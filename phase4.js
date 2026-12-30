@@ -43,99 +43,99 @@
   // 1. WORD PROBLEMS + BAR MODELS
   // ============================================================
   function generateWordProblem() {
-    const b = band();
-    if (b === '3-5') {
-      const total = rng(5, 10);
-      const part = rng(1, total - 1);
-      const rest = total - part;
-      const items = pick(['apples', 'balloons', 'stickers', 'blocks']);
-      return {
-        text: `Asha has ${part} ${items}. Ben has ${rest} ${items}. How many ${items} altogether?`,
-        type: 'part-whole',
-        total, part, rest,
-        question: `How many ${items} altogether?`,
-        answer: total,
-        min: 0, max: 15,
-        steps: [
-          `Asha has ${part}.`,
-          `Ben has ${rest}.`,
-          `Add them: ${part} + ${rest} = ${total}.`
-        ]
-      };
-    }
-    if (b === '6-7') {
-      const start = rng(8, 15);
-      const more = rng(3, 8);
-      const answer = start + more;
-      return {
-        text: `Sam has ${start} marbles. He wins ${more} more. How many marbles does he have now?`,
-        type: 'add-bar',
-        start, more,
-        question: 'How many marbles now?',
-        answer,
-        min: 5, max: 25,
-        steps: [
-          `Start with ${start}.`,
-          `Add ${more} more.`,
-          `${start} + ${more} = ${answer}.`
-        ]
-      };
-    }
-    // 8-10: 2-step or multiplication/comparison
-    const mode = pick(['multi', 'compare', 'two-step']);
-    if (mode === 'multi') {
-      const groups = rng(3, 6);
-      const per = rng(4, 9);
-      const answer = groups * per;
-      return {
-        text: `There are ${groups} boxes. Each box holds ${per} pencils. How many pencils in all?`,
-        type: 'mult-bar',
-        groups, per,
-        question: 'How many pencils in all?',
-        answer,
-        min: 5, max: 60,
-        steps: [
-          `${groups} equal groups.`,
-          `Each group has ${per}.`,
-          `${groups} × ${per} = ${answer}.`
-        ]
-      };
-    }
-    if (mode === 'compare') {
-      const more = rng(4, 9);
-      const diff = rng(3, 8);
-      const answer = more + diff;
-      return {
-        text: `Mia has ${more} shells. Leo has ${diff} more shells than Mia. How many shells does Leo have?`,
-        type: 'compare-bar',
-        less: more, diff,
-        question: 'How many shells does Leo have?',
-        answer,
-        min: 5, max: 25,
-        steps: [
-          `Mia has ${more}.`,
-          `Leo has ${diff} more than Mia.`,
-          `${more} + ${diff} = ${answer}.`
-        ]
-      };
-    }
-    const a = rng(12, 20);
-    const b = rng(3, 8);
-    const c = rng(2, 5);
-    const answer = a - b + c;
+  const ageBand = band();
+  if (ageBand === '3-5') {
+    const total = rng(5, 10);
+    const part = rng(1, total - 1);
+    const rest = total - part;
+    const items = pick(['apples', 'balloons', 'stickers', 'blocks']);
     return {
-      text: `A bus has ${a} seats. ${b} are empty. Then ${c} more people get on. How many people are on the bus now?`,
-      type: 'two-step',
-      a, b, c,
-      question: 'How many people on the bus now?',
-      answer,
-      min: 0, max: 25,
+      text: `Asha has ${part} ${items}. Ben has ${rest} ${items}. How many ${items} altogether?`,
+      type: 'part-whole',
+      total, part, rest,
+      question: `How many ${items} altogether?`,
+      answer: total,
+      min: 0, max: 15,
       steps: [
-        `${a} − ${b} = ${a - b} people to start.`,
-        `Then add ${c} more.`,
-        `${a - b} + ${c} = ${answer}.`
+        `Asha has ${part}.`,
+        `Ben has ${rest}.`,
+        `Add them: ${part} + ${rest} = ${total}.`
       ]
     };
+  }
+  if (ageBand === '6-7') {
+    const start = rng(8, 15);
+    const more = rng(3, 8);
+    const answer = start + more;
+    return {
+      text: `Sam has ${start} marbles. He wins ${more} more. How many marbles does he have now?`,
+      type: 'add-bar',
+      start, more,
+      question: 'How many marbles now?',
+      answer,
+      min: 5, max: 25,
+      steps: [
+        `Start with ${start}.`,
+        `Add ${more} more.`,
+        `${start} + ${more} = ${answer}.`
+      ]
+    };
+  }
+  // 8-10: 2-step or multiplication/comparison
+  const mode = pick(['multi', 'compare', 'two-step']);
+  if (mode === 'multi') {
+    const groups = rng(3, 6);
+    const per = rng(4, 9);
+    const answer = groups * per;
+    return {
+      text: `There are ${groups} boxes. Each box holds ${per} pencils. How many pencils in all?`,
+      type: 'mult-bar',
+      groups, per,
+      question: 'How many pencils in all?',
+      answer,
+      min: 5, max: 60,
+      steps: [
+        `${groups} equal groups.`,
+        `Each group has ${per}.`,
+        `${groups} × ${per} = ${answer}.`
+      ]
+    };
+  }
+  if (mode === 'compare') {
+    const more = rng(4, 9);
+    const diff = rng(3, 8);
+    const answer = more + diff;
+    return {
+      text: `Mia has ${more} shells. Leo has ${diff} more shells than Mia. How many shells does Leo have?`,
+      type: 'compare-bar',
+      less: more, diff,
+      question: 'How many shells does Leo have?',
+      answer,
+      min: 5, max: 25,
+      steps: [
+        `Mia has ${more}.`,
+        `Leo has ${diff} more than Mia.`,
+        `${more} + ${diff} = ${answer}.`
+      ]
+    };
+  }
+  const a = rng(12, 20);
+  const b = rng(3, 8);
+  const c = rng(2, 5);
+  const answer = a - b + c;
+  return {
+    text: `A bus has ${a} seats. ${b} are empty. Then ${c} more people get on. How many people are on the bus now?`,
+    type: 'two-step',
+    a, b, c,
+    question: 'How many people on the bus now?',
+    answer,
+    min: 0, max: 25,
+    steps: [
+      `${a} − ${b} = ${a - b} people to start.`,
+      `Then add ${c} more.`,
+      `${a - b} + ${c} = ${answer}.`
+    ]
+  };
   }
 
   function renderBarModel(w) {
