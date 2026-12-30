@@ -1,21 +1,23 @@
 /* ============================================================
-   MathSprout — Phase 4 add-on (Application & Exploration)
-   Word problems + bar models, puzzles, real-life missions, playground
-   Loads after app.js, phase2.js, phase3.js.
+   MathSprout — Phase 4 add-on (v16)
+   Word problems + bar models, puzzles, missions, playground
    ============================================================ */
 
 (function () {
   if (window._msPhase4Loaded) return;
   window._msPhase4Loaded = true;
+  console.log('Phase 4 v16 loaded');
 
-  // ---------- State for Phase 4 ----------
   const P4 = {
-    word: null,       // current word problem
+    word: null,
     wordStep: 0,
-    pyramid: null,    // { rows, values, locked, target, selected }
-    detective: null,  // { a, b, wrong, right, explanation }
-    mission: null,    // { type, ... }
-    play: {           // playground tab state
+    wordAnswered: false,
+    wordPicked: null,
+    pyramid: null,
+    detective: null,
+    mission: null,
+    prompt: null,
+    play: {
       tab: 'tenframe',
       tf10: 0,
       tf20: 0,
@@ -28,114 +30,113 @@
       clockHour: 3,
       clockMin: 0,
       coins: [10, 5, 2, 1]
-    },
-    prompt: null
+    }
   };
 
-  // ---------- Helpers ----------
   const band = () => currentBand();
-
-  function pickOp() {
-    return pick(['+', '−', '×', '÷']);
-  }
 
   // ============================================================
   // 1. WORD PROBLEMS + BAR MODELS
   // ============================================================
   function generateWordProblem() {
-  const ageBand = band();
-  if (ageBand === '3-5') {
-    const total = rng(5, 10);
-    const part = rng(1, total - 1);
-    const rest = total - part;
-    const items = pick(['apples', 'balloons', 'stickers', 'blocks']);
+    const ageBand = band();
+
+    if (ageBand === '3-5') {
+      const total = rng(5, 10);
+      const part = rng(1, total - 1);
+      const rest = total - part;
+      const items = pick(['apples', 'balloons', 'stickers', 'blocks']);
+      return {
+        text: `Asha has ${part} ${items}. Ben has ${rest} ${items}. How many ${items} altogether?`,
+        type: 'part-whole',
+        total, part, rest,
+        question: `How many ${items} altogether?`,
+        answer: total,
+        min: 0, max: 15,
+        steps: [
+          `Asha has ${part}.`,
+          `Ben has ${rest}.`,
+          `Add them: ${part} + ${rest} = ${total}.`
+        ]
+      };
+    }
+
+    if (ageBand === '6-7') {
+      const start = rng(8, 15);
+      const more = rng(3, 8);
+      const answer = start + more;
+      return {
+        text: `Sam has ${start} marbles. He wins ${more} more. How many marbles does he have now?`,
+        type: 'add-bar',
+        start, more,
+        question: 'How many marbles now?',
+        answer,
+        min: 5, max: 25,
+        steps: [
+          `Start with ${start}.`,
+          `Add ${more} more.`,
+          `${start} + ${more} = ${answer}.`
+        ]
+      };
+    }
+
+    const mode = pick(['multi', 'compare', 'two-step']);
+
+    if (mode === 'multi') {
+      const groups = rng(3, 6);
+      const per = rng(4, 9);
+      const answer = groups * per;
+      return {
+        text: `There are ${groups} boxes. Each box holds ${per} pencils. How many pencils in all?`,
+        type: 'mult-bar',
+        groups, per,
+        question: 'How many pencils in all?',
+        answer,
+        min: 5, max: 60,
+        steps: [
+          `${groups} equal groups.`,
+          `Each group has ${per}.`,
+          `${groups} × ${per} = ${answer}.`
+        ]
+      };
+    }
+
+    if (mode === 'compare') {
+      const mia = rng(4, 9);
+      const diff = rng(3, 8);
+      const answer = mia + diff;
+      return {
+        text: `Mia has ${mia} shells. Leo has ${diff} more shells than Mia. How many shells does Leo have?`,
+        type: 'compare-bar',
+        less: mia, diff,
+        question: 'How many shells does Leo have?',
+        answer,
+        min: 5, max: 25,
+        steps: [
+          `Mia has ${mia}.`,
+          `Leo has ${diff} more than Mia.`,
+          `${mia} + ${diff} = ${answer}.`
+        ]
+      };
+    }
+
+    const seats = rng(12, 20);
+    const emptySeats = rng(3, 8);
+    const joined = rng(2, 5);
+    const answer = seats - emptySeats + joined;
     return {
-      text: `Asha has ${part} ${items}. Ben has ${rest} ${items}. How many ${items} altogether?`,
-      type: 'part-whole',
-      total, part, rest,
-      question: `How many ${items} altogether?`,
-      answer: total,
-      min: 0, max: 15,
-      steps: [
-        `Asha has ${part}.`,
-        `Ben has ${rest}.`,
-        `Add them: ${part} + ${rest} = ${total}.`
-      ]
-    };
-  }
-  if (ageBand === '6-7') {
-    const start = rng(8, 15);
-    const more = rng(3, 8);
-    const answer = start + more;
-    return {
-      text: `Sam has ${start} marbles. He wins ${more} more. How many marbles does he have now?`,
-      type: 'add-bar',
-      start, more,
-      question: 'How many marbles now?',
+      text: `A bus has ${seats} seats. ${emptySeats} are empty. Then ${joined} more people get on. How many people are on the bus now?`,
+      type: 'two-step',
+      a: seats, b: emptySeats, c: joined,
+      question: 'How many people on the bus now?',
       answer,
-      min: 5, max: 25,
+      min: 0, max: 25,
       steps: [
-        `Start with ${start}.`,
-        `Add ${more} more.`,
-        `${start} + ${more} = ${answer}.`
+        `${seats} − ${emptySeats} = ${seats - emptySeats} people to start.`,
+        `Then add ${joined} more.`,
+        `${seats - emptySeats} + ${joined} = ${answer}.`
       ]
     };
-  }
-  // 8-10: 2-step or multiplication/comparison
-  const mode = pick(['multi', 'compare', 'two-step']);
-  if (mode === 'multi') {
-    const groups = rng(3, 6);
-    const per = rng(4, 9);
-    const answer = groups * per;
-    return {
-      text: `There are ${groups} boxes. Each box holds ${per} pencils. How many pencils in all?`,
-      type: 'mult-bar',
-      groups, per,
-      question: 'How many pencils in all?',
-      answer,
-      min: 5, max: 60,
-      steps: [
-        `${groups} equal groups.`,
-        `Each group has ${per}.`,
-        `${groups} × ${per} = ${answer}.`
-      ]
-    };
-  }
-  if (mode === 'compare') {
-    const more = rng(4, 9);
-    const diff = rng(3, 8);
-    const answer = more + diff;
-    return {
-      text: `Mia has ${more} shells. Leo has ${diff} more shells than Mia. How many shells does Leo have?`,
-      type: 'compare-bar',
-      less: more, diff,
-      question: 'How many shells does Leo have?',
-      answer,
-      min: 5, max: 25,
-      steps: [
-        `Mia has ${more}.`,
-        `Leo has ${diff} more than Mia.`,
-        `${more} + ${diff} = ${answer}.`
-      ]
-    };
-  }
-  const a = rng(12, 20);
-  const b = rng(3, 8);
-  const c = rng(2, 5);
-  const answer = a - b + c;
-  return {
-    text: `A bus has ${a} seats. ${b} are empty. Then ${c} more people get on. How many people are on the bus now?`,
-    type: 'two-step',
-    a, b, c,
-    question: 'How many people on the bus now?',
-    answer,
-    min: 0, max: 25,
-    steps: [
-      `${a} − ${b} = ${a - b} people to start.`,
-      `Then add ${c} more.`,
-      `${a - b} + ${c} = ${answer}.`
-    ]
-  };
   }
 
   function renderBarModel(w) {
@@ -190,6 +191,7 @@
       P4.word = generateWordProblem();
       P4.wordStep = 0;
       P4.wordAnswered = false;
+      P4.wordPicked = null;
     }
     const w = P4.word;
     const answered = !!P4.wordAnswered;
@@ -245,6 +247,7 @@
       P4.word = null;
       P4.wordAnswered = false;
       P4.wordStep = 0;
+      P4.wordPicked = null;
       renderWordProblem();
     });
   }
@@ -262,7 +265,6 @@
       for (let i = 0; i < prev.length - 1; i++) next.push(prev[i] + prev[i + 1]);
       rows.push(next);
     }
-    // Mask a middle/top cell
     const targetRow = rng(1, size - 1);
     const targetCol = rng(0, rows[targetRow].length - 1);
     const answer = rows[targetRow][targetCol];
@@ -400,8 +402,7 @@
       answer: change,
       options: numOptions(change, 1, 40, 3),
       solved: false,
-      picked: null,
-      visual: 'coins'
+      picked: null
     };
   }
 
@@ -415,29 +416,27 @@
       answer,
       options: numOptions(answer, 2, 20, 3),
       solved: false,
-      picked: null,
-      visual: 'groups'
+      picked: null
     };
   }
 
   function newClockMission() {
     const startH = rng(1, 8);
     const dur = pick([15, 30, 45]);
-    const endM = (0 + dur) % 60;
-    const endH = startH + Math.floor(dur / 60);
-    const answer = `${endH}:${String(endM).padStart(2, '0')}`;
+    const answer = `${startH}:${String(dur).padStart(2, '0')}`;
+    const wrong1 = `${startH + 1}:${String(dur).padStart(2, '0')}`;
+    const wrong2 = `${startH}:${String((dur + 15) % 60).padStart(2, '0')}`;
     P4.mission = {
       type: 'clock',
       text: `It is ${startH}:00 now. A class lasts ${dur} minutes. What time does it finish?`,
       answer,
       options: shuffle([
         { label: answer, value: answer },
-        { label: `${startH}:${String(dur).padStart(2, '0')}`, value: `${startH}:${String(dur).padStart(2, '0')}` },
-        { label: `${endH + 1}:${String(endM).padStart(2, '0')}`, value: `${endH + 1}:${String(endM).padStart(2, '0')}` }
+        { label: wrong1, value: wrong1 },
+        { label: wrong2, value: wrong2 }
       ]),
       solved: false,
-      picked: null,
-      visual: 'clock'
+      picked: null
     };
   }
 
@@ -453,8 +452,7 @@
       answer,
       options: numOptions(answer, 10, 1000, 4),
       solved: false,
-      picked: null,
-      visual: 'measure'
+      picked: null
     };
   }
 
@@ -536,7 +534,7 @@
   }
 
   // ============================================================
-  // 4. MATHS PLAYGROUND (OPEN MANIPULATIVES)
+  // 4. MATHS PLAYGROUND
   // ============================================================
   function newPlaygroundPrompt() {
     const tab = P4.play.tab;
@@ -573,7 +571,7 @@
       const total = p.tf10 + p.tf20;
       const frame = (filled, offset) => Array.from({ length: 10 }, (_, i) => {
         const n = offset + i + 1;
-        const on = n <= filled;
+        const on = (i + 1) <= filled;
         return `<button class="tf-cell ${on ? 'filled' : ''}" data-tf="${n}"></button>`;
       }).join('');
       body = `
@@ -687,7 +685,7 @@
   }
 
   // ============================================================
-  // 5. WRAP render(), renderHome(), and click handling
+  // 5. ROUTES, HOME CARDS & CLICK HANDLER
   // ============================================================
   const _origRender = render;
   render = function () {
@@ -731,12 +729,10 @@
     main.appendChild(div);
   };
 
-  // Phase 4 click handling (runs before app.js handler; stops if handled)
   document.addEventListener('click', (e) => {
     const btn = e.target.closest('button');
     if (!btn) return;
 
-    // Word problem option
     if (btn.dataset.wordOpt !== undefined && S.screen === 'wordProb') {
       if (P4.wordAnswered) return;
       const picked = Number(btn.dataset.wordOpt);
@@ -749,7 +745,6 @@
       return;
     }
 
-    // Pyramid answer
     if (btn.dataset.pyrOpt !== undefined && S.screen === 'pyramid') {
       const p = P4.pyramid;
       if (!p || p.solved) return;
@@ -761,7 +756,6 @@
       return;
     }
 
-    // Detective answer
     if (btn.dataset.detOpt !== undefined && S.screen === 'detective') {
       const d = P4.detective;
       if (!d || d.solved) return;
@@ -771,13 +765,11 @@
       return;
     }
 
-    // Mission selection
     if (btn.dataset.mission && S.screen === 'mission') {
       startMission(btn.dataset.mission);
       return;
     }
 
-    // Mission answer
     if (btn.dataset.missionOpt !== undefined && S.screen === 'missionPlay') {
       const m = P4.mission;
       if (!m || m.solved) return;
@@ -790,14 +782,12 @@
       return;
     }
 
-    // Playground tab
     if (btn.dataset.pgTab) {
       P4.play.tab = btn.dataset.pgTab;
       P4.prompt = null;
       renderPlayground();
       return;
     }
-    // Playground ten-frame
     if (btn.dataset.tf !== undefined) {
       const n = Number(btn.dataset.tf);
       if (n <= 10) P4.play.tf10 = P4.play.tf10 === n ? n - 1 : n;
@@ -813,7 +803,6 @@
       renderPlayground();
       return;
     }
-    // Playground baseten
     if (btn.dataset.pgTen !== undefined) {
       P4.play.tens = Math.max(0, Math.min(9, P4.play.tens + Number(btn.dataset.pgTen)));
       renderPlayground(); return;
@@ -822,7 +811,6 @@
       P4.play.ones = Math.max(0, Math.min(9, P4.play.ones + Number(btn.dataset.pgOne)));
       renderPlayground(); return;
     }
-    // Playground array
     if (btn.dataset.pgRow !== undefined) {
       P4.play.rows = Math.max(1, Math.min(10, P4.play.rows + Number(btn.dataset.pgRow)));
       renderPlayground(); return;
@@ -831,7 +819,6 @@
       P4.play.cols = Math.max(1, Math.min(10, P4.play.cols + Number(btn.dataset.pgCol)));
       renderPlayground(); return;
     }
-    // Playground fraction
     if (btn.dataset.fracDenom !== undefined) {
       P4.play.fracDenom = Number(btn.dataset.fracDenom);
       P4.play.fracNum = Math.min(P4.play.fracNum, P4.play.fracDenom);
@@ -842,7 +829,6 @@
       P4.play.fracNum = P4.play.fracNum === k ? k - 1 : k;
       renderPlayground(); return;
     }
-    // Playground clock
     if (btn.dataset.clkH !== undefined) {
       P4.play.clockHour = ((P4.play.clockHour - 1 + Number(btn.dataset.clkH)) % 12 + 12) % 12 + 1;
       renderPlayground(); return;
@@ -851,7 +837,6 @@
       P4.play.clockMin = ((P4.play.clockMin + Number(btn.dataset.clkM)) % 60 + 60) % 60;
       renderPlayground(); return;
     }
-    // Playground coins
     if (btn.dataset.addCoin !== undefined) {
       P4.play.coins.push(Number(btn.dataset.addCoin));
       renderPlayground(); return;
@@ -862,6 +847,5 @@
     }
   }, true);
 
-  // ---------- Re-render ----------
   if (typeof render === 'function') render();
 })();
