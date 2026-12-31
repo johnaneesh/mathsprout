@@ -1,0 +1,66 @@
+/* ============================================================
+   Fun Zone v2 styles
+   ============================================================ */
+
+/* ---------- Math Tic-Tac-Toe ---------- */
+.fz2-ttt-status{display:flex;justify-content:space-between;font-weight:700;margin-bottom:8px;color:var(--ink);font-size:14px}
+.fz2-ttt-q{font-size:24px;font-weight:800;text-align:center;color:var(--ink);min-height:36px;margin-bottom:12px}
+.fz2-ttt-board{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:340px;margin:0 auto 12px}
+.fz2-ttt-cell{
+  aspect-ratio:1;border-radius:14px;border:2px solid var(--line);background:var(--surface);
+  position:relative;display:flex;align-items:center;justify-content:center;
+  font-weight:800;color:var(--ink);touch-action:manipulation;padding:0;
+}
+.fz2-ttt-cell:active:not(:disabled){transform:scale(.96)}
+.fz2-ttt-num{font-size:24px}
+.fz2-ttt-mark{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:44px;font-weight:900;background:rgba(0,0,0,.06);border-radius:12px;
+}
+.fz2-ttt-cell.x{border-color:var(--accent);background:var(--accent-xl)}
+.fz2-ttt-cell.x .fz2-ttt-mark{color:var(--accent-d)}
+.fz2-ttt-cell.o{border-color:var(--warn);background:var(--warn-bg)}
+.fz2-ttt-cell.o .fz2-ttt-mark{color:var(--warn)}
+.fz2-ttt-cell.win{box-shadow:0 0 0 3px var(--ok);border-color:var(--ok)}
+.fz2-ttt-cell.wrong{animation:fz-shake .28s ease;border-color:var(--bad)}
+.fz2-ttt-msg{text-align:center;font-size:14px;color:var(--muted);min-height:20px;margin:6px 0}
+
+/* ---------- Dice Sum (Pig) ---------- */
+.fz2-dice-scoreboard{display:flex;gap:12px;justify-content:center;margin-bottom:16px}
+.fz2-dice-scoreboard>div{flex:1;max-width:150px;text-align:center;background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:10px}
+.fz2-dice-scoreboard span{display:block;font-size:12px;color:var(--muted);font-weight:600}
+.fz2-dice-scoreboard b{font-size:26px;color:var(--accent-d)}
+.fz2-dice-area{background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:16px;text-align:center;margin-bottom:14px}
+.fz2-dice-row{display:flex;gap:16px;justify-content:center;margin-bottom:10px}
+.fz2-die{
+  width:68px;height:68px;border-radius:14px;background:var(--surface);border:2px solid var(--ink);
+  padding:8px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:2px;
+  box-shadow:0 4px 10px rgba(0,0,0,.12);
+}
+.fz2-pip{border-radius:50%}
+.fz2-pip.on{background:var(--ink)}
+.fz2-dice-turn{font-size:15px;color:var(--ink);margin-bottom:6px}
+.fz2-dice-msg{font-size:14px;color:var(--muted);min-height:20px}
+.fz2-dice-final{display:flex;justify-content:center;gap:24px;font-size:16px;margin:8px 0 12px;color:var(--ink)}
+
+/* ---------- Number Snake ---------- */
+.fz2-snake-hud{display:flex;justify-content:space-between;font-size:14px;font-weight:600;margin-bottom:8px;color:var(--ink)}
+.fz2-snake-progress{height:10px;background:var(--accent-xl);border-radius:999px;overflow:hidden;margin-bottom:12px}
+.fz2-snake-fill{height:100%;background:var(--accent);transition:width .15s}
+.fz2-snake-board{
+  display:grid;grid-template-columns:repeat(6,1fr);gap:6px;max-width:360px;margin:0 auto 12px;
+  aspect-ratio:1;touch-action:none;user-select:none;
+}
+.fz2-snake-cell{
+  background:var(--surface-2);border:1px solid var(--line);border-radius:8px;
+  display:flex;align-items:center;justify-content:center;position:relative;
+}
+.fz2-snake-num{
+  width:82%;height:82%;border-radius:50%;background:var(--accent-xl);color:var(--accent-d);
+  font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;
+}
+.fz2-snake-cell.body{background:var(--accent-l);border-color:var(--accent)}
+.fz2-snake-cell.head{background:var(--accent);border-color:var(--accent-d);box-shadow:inset 0 0 0 3px var(--accent-xl)}
+.fz2-snake-cell.head .fz2-snake-num{background:transparent;color:var(--on-accent)}
+.fz2-snake-msg{text-align:center;font-size:14px;color:var(--muted);min-height:20px;margin-bottom:12px}
+.fz2-snake-controls{display:flex;flex-direction:column;align-items:center;gap:8px;margin-bottom:12px}
