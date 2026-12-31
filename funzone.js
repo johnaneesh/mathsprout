@@ -978,12 +978,17 @@
     }
   };
 
-  const _origRenderHome = renderHome;
-  renderHome = function () {
-    _origRenderHome();
-    const main = document.querySelector('#app main.container');
-    if (!main || document.getElementById('fz-home-card')) return;
-    const btn = document.createElement('button');
+  function ensureFunZoneHomeCard() {
+  if (typeof S === 'undefined' || S.screen !== 'home') return;
+  const main = document.querySelector('#app main.container');
+  if (!main) return;
+
+  let btn = document.getElementById('fz-home-card');
+  const menu = main.querySelector('.menu');
+  const first = menu ? menu.querySelector('.menu-card') : null;
+
+  if (!btn) {
+    btn = document.createElement('button');
     btn.id = 'fz-home-card';
     btn.className = 'menu-card';
     btn.dataset.nav = 'funzone';
@@ -991,18 +996,34 @@
       <span class="menu-icon">🎮</span>
       <div><div class="menu-title">Fun Zone</div><div class="menu-desc">Bubble Pop, Memory, Merge & Duel</div></div>
     `;
-    const menu = main.querySelector('.menu');
-if (menu) {
-  const firstCard = menu.querySelector('.menu-card');
-  if (firstCard && firstCard.nextSibling) {
-    menu.insertBefore(btn, firstCard.nextSibling);
-  } else {
-    menu.prepend(btn);
   }
-} else {
-  main.prepend(btn);
+
+  // Place right after the first menu card ("Practice skills")
+  if (menu && first && btn.previousElementSibling !== first) {
+    menu.insertBefore(btn, first.nextSibling);
+  } else if (!btn.parentNode && main) {
+    main.prepend(btn);
+  }
 }
-  };
+
+const _origRenderHome = renderHome;
+renderHome = function () {
+  _origRenderHome();
+  ensureFunZoneHomeCard();
+};
+
+// Also run after any DOM render, so it works even if wrapper order differs
+(function () {
+  const app = document.getElementById('app');
+  if (app && !window._fzHomeObserver) {
+    window._fzHomeObserver = new MutationObserver(() => {
+      ensureFunZoneHomeCard();
+    });
+    window._fzHomeObserver.observe(app, { childList: true, subtree: true });
+  }
+  ensureFunZoneHomeCard();
+})();
+   
 
   // Keyboard arrows for Number Merge
   document.addEventListener('keydown', (e) => {
