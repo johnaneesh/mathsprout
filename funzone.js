@@ -992,8 +992,16 @@
       <div><div class="menu-title">Fun Zone</div><div class="menu-desc">Bubble Pop, Memory, Merge & Duel</div></div>
     `;
     const menu = main.querySelector('.menu');
-    if (menu) menu.appendChild(btn);
-    else main.appendChild(btn);
+if (menu) {
+  const firstCard = menu.querySelector('.menu-card');
+  if (firstCard && firstCard.nextSibling) {
+    menu.insertBefore(btn, firstCard.nextSibling);
+  } else {
+    menu.prepend(btn);
+  }
+} else {
+  main.prepend(btn);
+}
   };
 
   // Keyboard arrows for Number Merge
