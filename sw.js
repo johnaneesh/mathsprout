@@ -3,9 +3,9 @@ const ASSETS = [
   './', './index.html', './styles.css', './app.js',
   './phase2.css', './phase2.js',
   './phase3.css', './phase3.js',
-  './phase4.css?v=16', './phase4.js?v=16',
-  './install.css?v=17', './install.js?v=17',
-  './funzone.css?v=18', './funzone.js?v=18',
+  './phase4.css', './phase4.js',
+  './install.css', './install.js',
+  './funzone.css', './funzone.js',
   './manifest.json', './icons/icon-192.svg', './icons/icon-512.svg'
 ];
 
