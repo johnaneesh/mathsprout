@@ -417,5 +417,594 @@
     MEM_TIMER = setInterval(() => {
       if (!MEM || MEM.ended) return;
       MEM.elapsed = Math.floor((Date.now() - MEM.startTime) / 1000);
-      const el = document.getElementById
-      
+      const el = document.getElementById('fz-mem-time');
+      if (el) el.textContent = MEM.elapsed + 's';
+    }, 500);
+  }
+
+  function memClick(idx) {
+    const m = MEM;
+    if (!m || m.lock || m.ended) return;
+    const c = m.cards[idx];
+    if (!c || c.flipped || c.matched) return;
+    c.flipped = true;
+    updateMemCard(idx);
+    Sound.beep(520, 0.04);
+    if (m.first === null) { m.first = idx; return; }
+
+    m.second = idx;
+    m.moves++;
+    const mv = document.getElementById('fz-mem-moves');
+    if (mv) mv.textContent = m.moves;
+    m.lock = true;
+
+    const a = m.cards[m.first];
+    const b = m.cards[m.second];
+    const match = a.pairId === b.pairId && a.kind !== b.kind;
+
+    if (match) {
+      a.matched = true;
+      b.matched = true;
+      m.found++;
+      Sound.correct();
+      haptic(10);
+      setTimeout(() => {
+        if (!MEM || MEM !== m) return;
+        updateMemCard(m.first);
+        updateMemCard(m.second);
+        const pr = document.getElementById('fz-mem-pairs');
+        if (pr) pr.textContent = `${m.found}/${m.pairs}`;
+        m.first = null;
+        m.second = null;
+        m.lock = false;
+        if (m.found >= m.pairs) memoryEnd();
+      }, 320);
+    } else {
+      Sound.wrong();
+      setTimeout(() => {
+        if (!MEM || MEM !== m) return;
+        a.flipped = false;
+        b.flipped = false;
+        updateMemCard(m.first);
+        updateMemCard(m.second);
+        m.first = null;
+        m.second = null;
+        m.lock = false;
+      }, 700);
+    }
+  }
+
+  function memoryEnd() {
+    const m = MEM;
+    if (!m || m.ended) return;
+    m.ended = true;
+    m.elapsed = Math.floor((Date.now() - m.startTime) / 1000);
+    stopMemoryTimer();
+    const extra = Math.max(0, m.moves - m.pairs);
+    m.points = Math.max(1, m.pairs * 10 - extra * 2);
+    m.result = FZ.record(pidNow(), 'memory', m.points);
+    render();
+  }
+
+  function renderMemoryResult() {
+    const app = $('#app');
+    const m = MEM;
+    const res = m.result || { isBest: false, prevBest: 0 };
+    const emoji = m.moves <= m.pairs + 2 ? '🏆' : m.moves <= m.pairs * 2 ? '🌟' : '✨';
+    app.innerHTML = `
+      <header class="header">
+        <button class="back" data-nav="funzone">←</button>
+        <h1>Memory Match</h1>
+        <span class="header-slot"></span>
+      </header>
+      <main class="container">
+        <div class="mm-end-emoji">${emoji}</div>
+        <div class="question">All matched!</div>
+        <p class="subtitle">${m.pairs} pairs · ${m.moves} moves · ${m.elapsed}s</p>
+        ${res.isBest ? `<div class="msg ok">🎉 New personal best!</div>` : ''}
+        <div class="stats">
+          <div class="stat"><div><div class="stat-label">Points</div><div class="stat-detail">fewer moves = more points</div></div><div class="stat-acc">${m.points}</div></div>
+          <div class="stat"><div><div class="stat-label">Personal best</div><div class="stat-detail">Memory Match</div></div><div class="stat-acc">${res.isBest ? m.points : res.prevBest}</div></div>
+        </div>
+        <button class="primary" id="fz-mem-again">Play again</button>
+        <button class="secondary" data-nav="funzone">Back to Fun Zone</button>
+      </main>
+    `;
+    document.getElementById('fz-mem-again')?.addEventListener('click', () => {
+      MEM = null;
+      startMemory();
+    });
+  }
+
+  // ============================================================
+  // 3. NUMBER MERGE
+  // ============================================================
+  let MER = null;
+
+  function mergeConfig() {
+    const b = currentBand();
+    if (b === '3-5') return { size: 3, base: 1, target: 16 };
+    if (b === '6-7') return { size: 3, base: 2, target: 32 };
+    return { size: 4, base: 2, target: 64 };
+  }
+
+  function startMerge() {
+    const cfg = mergeConfig();
+    MER = {
+      size: cfg.size,
+      base: cfg.base,
+      target: cfg.target,
+      grid: new Array(cfg.size * cfg.size).fill(0),
+      score: 0,
+      won: false,
+      ended: false,
+      result: null,
+      moves: 0
+    };
+    spawnMergeTile();
+    spawnMergeTile();
+    nav('fzMerge');
+  }
+
+  function spawnMergeTile() {
+    const m = MER;
+    if (!m) return;
+    const empty = [];
+    m.grid.forEach((v, i) => { if (!v) empty.push(i); });
+    if (!empty.length) return;
+    const idx = pick(empty);
+    m.grid[idx] = Math.random() < 0.85 ? m.base : m.base * 2;
+  }
+
+  function mergeHasMoves(m) {
+    const n = m.size;
+    for (let i = 0; i < m.grid.length; i++) {
+      if (!m.grid[i]) return true;
+      const c = i % n;
+      const r = Math.floor(i / n);
+      if (c + 1 < n && m.grid[i] === m.grid[i + 1]) return true;
+      if (r + 1 < n && m.grid[i] === m.grid[i + n]) return true;
+    }
+    return false;
+  }
+
+  function mergeTileClass(v) {
+    const allowed = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048];
+    let key = v;
+    while (key > 2048) key = 2048;
+    if (!allowed.includes(key)) key = 2;
+    let cls = 'fz-tile fz-t' + key;
+    if (v >= 128) cls += ' fz-tile-sm';
+    if (v >= 1024) cls += ' fz-tile-xs';
+    return cls;
+  }
+
+  function renderMergeGrid() {
+    const grid = document.getElementById('fz-merge-grid');
+    if (!grid || !MER) return;
+    grid.innerHTML = MER.grid.map((v) => {
+      if (!v) return '<div class="fz-tile fz-tile-empty"></div>';
+      return `<div class="${mergeTileClass(v)}">${v}</div>`;
+    }).join('');
+  }
+
+  function renderMerge() {
+    const app = $('#app');
+    if (!MER) return nav('funzone');
+    if (MER.ended) return renderMergeResult();
+
+    const m = MER;
+    app.innerHTML = `
+      <header class="header">
+        <button class="back" data-nav="funzone">←</button>
+        <h1>Number Merge</h1>
+        <span class="header-slot"></span>
+      </header>
+      <main class="container">
+        <div class="fz-merge-hud">
+          <span>Score: <b id="fz-merge-score">${m.score}</b></span>
+          <span>Target: <b>${m.target}</b></span>
+        </div>
+        <div class="fz-merge-wrap" id="fz-merge-wrap">
+          <div class="fz-merge-grid" id="fz-merge-grid" style="grid-template-columns:repeat(${m.size},1fr)"></div>
+          <div class="fz-merge-arrows">
+            <button class="fz-arrow" data-merge-dir="up" type="button">▲</button>
+            <div class="fz-arrow-row">
+              <button class="fz-arrow" data-merge-dir="left" type="button">◀</button>
+              <button class="fz-arrow" data-merge-dir="down" type="button">▼</button>
+              <button class="fz-arrow" data-merge-dir="right" type="button">▶</button>
+            </div>
+          </div>
+        </div>
+        <p class="fz-tip">Swipe or use arrows. Equal numbers merge and double!</p>
+      </main>
+    `;
+    renderMergeGrid();
+
+    const wrap = document.getElementById('fz-merge-wrap');
+    wrap.querySelectorAll('[data-merge-dir]').forEach((b) => {
+      b.addEventListener('click', () => moveMerge(b.dataset.mergeDir));
+    });
+
+    let ts = null;
+    wrap.addEventListener('touchstart', (e) => {
+      const t = e.touches[0];
+      ts = { x: t.clientX, y: t.clientY };
+    }, { passive: true });
+    wrap.addEventListener('touchend', (e) => {
+      if (!ts) return;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - ts.x;
+      const dy = t.clientY - ts.y;
+      ts = null;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+      if (Math.abs(dx) > Math.abs(dy)) moveMerge(dx > 0 ? 'right' : 'left');
+      else moveMerge(dy > 0 ? 'down' : 'up');
+    }, { passive: true });
+  }
+
+  function moveMerge(dir) {
+    const m = MER;
+    if (!m || m.ended) return;
+    const n = m.size;
+    const old = m.grid.slice();
+    const next = new Array(n * n).fill(0);
+    let gained = 0;
+
+    for (let line = 0; line < n; line++) {
+      const vals = [];
+      for (let i = 0; i < n; i++) {
+        let r, c;
+        if (dir === 'left') { r = line; c = i; }
+        else if (dir === 'right') { r = line; c = n - 1 - i; }
+        else if (dir === 'up') { r = i; c = line; }
+        else { r = n - 1 - i; c = line; }
+        const v = old[r * n + c];
+        if (v) vals.push(v);
+      }
+      const merged = [];
+      let skip = false;
+      for (let i = 0; i < vals.length; i++) {
+        if (skip) { skip = false; continue; }
+        if (i + 1 < vals.length && vals[i] === vals[i + 1]) {
+          const v = vals[i] * 2;
+          merged.push(v);
+          gained += v;
+          skip = true;
+        } else {
+          merged.push(vals[i]);
+        }
+      }
+      for (let i = 0; i < n; i++) {
+        const v = merged[i] || 0;
+        let r, c;
+        if (dir === 'left') { r = line; c = i; }
+        else if (dir === 'right') { r = line; c = n - 1 - i; }
+        else if (dir === 'up') { r = i; c = line; }
+        else { r = n - 1 - i; c = line; }
+        next[r * n + c] = v;
+      }
+    }
+
+    let moved = false;
+    for (let i = 0; i < old.length; i++) {
+      if (old[i] !== next[i]) { moved = true; break; }
+    }
+    if (!moved) return;
+
+    m.grid = next;
+    m.moves++;
+    if (gained) {
+      m.score += gained;
+      Sound.beep(560 + Math.min(320, Math.log2(Math.max(2, gained)) * 40), 0.08);
+    }
+    spawnMergeTile();
+
+    const maxTile = Math.max(...m.grid);
+    if (!m.won && maxTile >= m.target) {
+      m.won = true;
+      toast(`🎉 You reached ${m.target}! Keep going.`, 2400);
+      Sound.correct();
+    }
+
+    if (!mergeHasMoves(m)) {
+      m.ended = true;
+      m.result = FZ.record(pidNow(), 'merge', m.score);
+      render();
+      return;
+    }
+    renderMergeGrid();
+    const sc = document.getElementById('fz-merge-score');
+    if (sc) sc.textContent = m.score;
+  }
+
+  function renderMergeResult() {
+    const app = $('#app');
+    const m = MER;
+    const res = m.result || { isBest: false, prevBest: 0 };
+    const maxTile = Math.max(...m.grid);
+    app.innerHTML = `
+      <header class="header">
+        <button class="back" data-nav="funzone">←</button>
+        <h1>Number Merge</h1>
+        <span class="header-slot"></span>
+      </header>
+      <main class="container">
+        <div class="mm-end-emoji">${m.won ? '🏆' : '✨'}</div>
+        <div class="question">${m.score} points</div>
+        <p class="subtitle">Biggest tile: ${maxTile}${m.won ? ' · target reached!' : ''}</p>
+        ${res.isBest ? `<div class="msg ok">🎉 New personal best!</div>` : ''}
+        <div class="stats">
+          <div class="stat"><div><div class="stat-label">Score</div><div class="stat-detail">${m.moves} moves</div></div><div class="stat-acc">${m.score}</div></div>
+          <div class="stat"><div><div class="stat-label">Personal best</div><div class="stat-detail">Number Merge</div></div><div class="stat-acc">${res.isBest ? m.score : res.prevBest}</div></div>
+        </div>
+        <button class="primary" id="fz-merge-again">Play again</button>
+        <button class="secondary" data-nav="funzone">Back to Fun Zone</button>
+      </main>
+    `;
+    document.getElementById('fz-merge-again')?.addEventListener('click', () => {
+      MER = null;
+      startMerge();
+    });
+  }
+
+  // ============================================================
+  // 4. PASS & PLAY DUEL
+  // ============================================================
+  let DUEL = null;
+
+  function startDuel() {
+    DUEL = {
+      total: 5,
+      round: 1,
+      turn: 1,
+      p1: 0,
+      p2: 0,
+      phase: 'handoff',
+      q: null,
+      answered: false,
+      picked: null,
+      result: null
+    };
+    nav('fzDuel');
+  }
+
+  function renderDuel() {
+    const app = $('#app');
+    if (!DUEL) return nav('funzone');
+    const d = DUEL;
+
+    if (d.phase === 'end') return renderDuelEnd();
+
+    if (d.phase === 'handoff') {
+      const who = d.turn === 1 ? 'Player 1' : 'Player 2';
+      app.innerHTML = `
+        <header class="header">
+          <button class="back" data-nav="funzone">←</button>
+          <h1>Pass & Play Duel</h1>
+          <span class="header-slot"></span>
+        </header>
+        <main class="container">
+          <div class="fz-duel-score">
+            <span class="fz-duel-p1">P1: ${d.p1}</span>
+            <span class="fz-duel-round">Round ${d.round}/${d.total}</span>
+            <span class="fz-duel-p2">P2: ${d.p2}</span>
+          </div>
+          <div class="fz-duel-handoff ${d.turn === 1 ? 'p1' : 'p2'}">
+            <div class="fz-duel-who">${who}’s turn</div>
+            <p>Pass the device to ${who}. Don’t peek!</p>
+            <button class="primary" id="fz-duel-ready">I’m ready</button>
+          </div>
+        </main>
+      `;
+      document.getElementById('fz-duel-ready')?.addEventListener('click', () => {
+        d.phase = 'question';
+        d.q = makeFastQuestion();
+        d.answered = false;
+        d.picked = null;
+        render();
+      });
+      return;
+    }
+
+    const q = d.q || (d.q = makeFastQuestion());
+    const who = d.turn === 1 ? 'Player 1' : 'Player 2';
+    const opts = q.options.map((o) => {
+      let cls = '';
+      if (d.answered) {
+        if (o.value === q.answer) cls = 'correct';
+        else if (o.value === d.picked) cls = 'wrong';
+      }
+      return `<button class="opt-btn ${cls}" data-duel-opt="${o.value}" ${d.answered ? 'disabled' : ''}>${o.label}</button>`;
+    }).join('');
+
+    app.innerHTML = `
+      <header class="header">
+        <button class="back" data-nav="funzone">←</button>
+        <h1>Pass & Play Duel</h1>
+        <span class="header-slot"></span>
+      </header>
+      <main class="container">
+        <div class="fz-duel-score">
+          <span class="fz-duel-p1">P1: ${d.p1}</span>
+          <span class="fz-duel-round">Round ${d.round}/${d.total}</span>
+          <span class="fz-duel-p2">P2: ${d.p2}</span>
+        </div>
+        <div class="fz-duel-banner ${d.turn === 1 ? 'p1' : 'p2'}">${who}’s question</div>
+        <div class="question">${q.prompt}</div>
+        <div class="options">${opts}</div>
+        ${d.answered ? `<div class="msg ${d.picked === q.answer ? 'ok' : 'try'}">${d.picked === q.answer ? 'Correct!' : 'Not quite — the answer is ' + q.answer + '.'}</div>` : ''}
+        ${d.answered ? `<button class="primary" id="fz-duel-next">${d.turn === 2 && d.round === d.total ? 'See result' : 'Next turn'}</button>` : ''}
+      </main>
+    `;
+
+    app.querySelectorAll('[data-duel-opt]').forEach((b) => {
+      b.addEventListener('click', () => {
+        if (d.answered) return;
+        const val = Number(b.dataset.duelOpt);
+        d.answered = true;
+        d.picked = val;
+        const ok = val === d.q.answer;
+        if (ok) {
+          if (d.turn === 1) d.p1++; else d.p2++;
+          Sound.correct();
+          haptic(10);
+        } else {
+          Sound.wrong();
+        }
+        render();
+      });
+    });
+
+    document.getElementById('fz-duel-next')?.addEventListener('click', advanceDuel);
+  }
+
+  function advanceDuel() {
+    const d = DUEL;
+    if (!d) return;
+    if (d.turn === 1) {
+      d.turn = 2;
+      d.phase = 'handoff';
+    } else {
+      d.round++;
+      if (d.round > d.total) {
+        d.phase = 'end';
+        d.result = FZ.record(pidNow(), 'duel', Math.max(d.p1, d.p2));
+      } else {
+        d.turn = 1;
+        d.phase = 'handoff';
+      }
+    }
+    d.q = null;
+    d.answered = false;
+    d.picked = null;
+    render();
+  }
+
+  function renderDuelEnd() {
+    const app = $('#app');
+    const d = DUEL;
+    const res = d.result || { isBest: false, prevBest: 0 };
+    let title, emoji;
+    if (d.p1 > d.p2) { title = 'Player 1 wins!'; emoji = '🏆'; }
+    else if (d.p2 > d.p1) { title = 'Player 2 wins!'; emoji = '🏆'; }
+    else { title = 'It’s a tie!'; emoji = '🤝'; }
+
+    app.innerHTML = `
+      <header class="header">
+        <button class="back" data-nav="funzone">←</button>
+        <h1>Pass & Play Duel</h1>
+        <span class="header-slot"></span>
+      </header>
+      <main class="container">
+        <div class="mm-end-emoji">${emoji}</div>
+        <div class="question">${title}</div>
+        <p class="subtitle">Final score</p>
+        <div class="fz-duel-final">
+          <div class="fz-duel-final-p p1"><span>Player 1</span><b>${d.p1}</b></div>
+          <div class="fz-duel-final-p p2"><span>Player 2</span><b>${d.p2}</b></div>
+        </div>
+        ${res.isBest ? `<div class="msg ok">🎉 New personal best!</div>` : ''}
+        <button class="primary" id="fz-duel-again">Play again</button>
+        <button class="secondary" data-nav="funzone">Back to Fun Zone</button>
+      </main>
+    `;
+    document.getElementById('fz-duel-again')?.addEventListener('click', () => {
+      DUEL = null;
+      startDuel();
+    });
+  }
+
+  // ============================================================
+  // 5. FUN ZONE HOME
+  // ============================================================
+  function renderFunZone() {
+    const app = $('#app');
+    const pid = pidNow();
+    const d = FZ.data(pid);
+    const cards = GAMES.map((g) => {
+      const best = d.best[g.id];
+      const plays = d.plays[g.id] || 0;
+      const stars = d.stars[g.id] || 0;
+      return `
+        <button class="fz-game-card" data-fz-game="${g.id}" type="button">
+          <span class="fz-game-icon">${g.icon}</span>
+          <div class="fz-game-info">
+            <div class="fz-game-title">${g.title}</div>
+            <div class="fz-game-desc">${g.desc}</div>
+            <div class="fz-game-meta">${best !== undefined ? 'Best: ' + best : 'Not played yet'} · ${plays} play${plays === 1 ? '' : 's'}${stars ? ' · ' + '⭐'.repeat(stars) : ''}</div>
+          </div>
+          <span class="skill-badge">▶</span>
+        </button>`;
+    }).join('');
+
+    app.innerHTML = `
+      <header class="header">
+        <button class="back" data-nav="home">←</button>
+        <h1>Fun Zone</h1>
+        <span class="header-slot"></span>
+      </header>
+      <main class="container">
+        <p class="subtitle">Play maths games — scores are saved on this device only.</p>
+        <div class="fz-grid">${cards}</div>
+      </main>
+    `;
+
+    $$('[data-fz-game]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const id = b.dataset.fzGame;
+        if (id === 'bubble') startBubble();
+        else if (id === 'memory') startMemory();
+        else if (id === 'merge') startMerge();
+        else if (id === 'duel') startDuel();
+      });
+    });
+  }
+
+  // ============================================================
+  // 6. WRAP render(), renderHome()
+  // ============================================================
+  const _origRender = render;
+  render = function () {
+    if (S.screen !== 'fzBubble') stopBubble();
+    if (S.screen !== 'fzMemory') stopMemoryTimer();
+    switch (S.screen) {
+      case 'funzone': return renderFunZone();
+      case 'fzBubble': return renderBubble();
+      case 'fzMemory': return renderMemory();
+      case 'fzMerge': return renderMerge();
+      case 'fzDuel': return renderDuel();
+      default: return _origRender();
+    }
+  };
+
+  const _origRenderHome = renderHome;
+  renderHome = function () {
+    _origRenderHome();
+    const main = document.querySelector('#app main.container');
+    if (!main || document.getElementById('fz-home-card')) return;
+    const btn = document.createElement('button');
+    btn.id = 'fz-home-card';
+    btn.className = 'menu-card';
+    btn.dataset.nav = 'funzone';
+    btn.innerHTML = `
+      <span class="menu-icon">🎮</span>
+      <div><div class="menu-title">Fun Zone</div><div class="menu-desc">Bubble Pop, Memory, Merge & Duel</div></div>
+    `;
+    const menu = main.querySelector('.menu');
+    if (menu) menu.appendChild(btn);
+    else main.appendChild(btn);
+  };
+
+  // Keyboard arrows for Number Merge
+  document.addEventListener('keydown', (e) => {
+    if (S.screen !== 'fzMerge' || !MER || MER.ended) return;
+    if (e.key === 'ArrowLeft') { e.preventDefault(); moveMerge('left'); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); moveMerge('right'); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); moveMerge('up'); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); moveMerge('down'); }
+  });
+
+  // Boot
+  try { if (typeof render === 'function') render(); } catch {}
+})();
