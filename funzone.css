@@ -1,0 +1,144 @@
+/* ============================================================
+   Fun Zone styles
+   ============================================================ */
+.fz-grid{display:flex;flex-direction:column;gap:12px}
+
+.fz-game-card{
+  display:flex;align-items:center;gap:14px;padding:16px;width:100%;
+  background:var(--surface);border:2px solid var(--line);border-radius:var(--radius);
+  text-align:left;transition:transform .12s;
+}
+.fz-game-card:active{transform:scale(.98)}
+.fz-game-icon{
+  width:46px;height:46px;border-radius:12px;background:var(--accent-xl);
+  display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;
+}
+.fz-game-info{flex:1;min-width:0}
+.fz-game-title{font-weight:700;font-size:16px}
+.fz-game-desc{font-size:13px;color:var(--muted);margin:2px 0}
+.fz-game-meta{font-size:12px;color:var(--muted)}
+
+/* ---------- Bubble Pop ---------- */
+.fz-hud{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.fz-hud-score{font-weight:800;color:var(--accent-d);font-size:16px;white-space:nowrap}
+.fz-timer{flex:1;height:12px;background:var(--accent-xl);border-radius:999px;overflow:hidden}
+.fz-timer-fill{height:100%;background:var(--accent);transition:width .1s linear}
+.fz-timer-fill.low{background:var(--warn)}
+.fz-hud-time{min-width:42px;text-align:right;font-weight:700;color:var(--accent-d);font-size:14px}
+
+.fz-bubble-prompt{
+  font-size:24px;font-weight:800;text-align:center;color:var(--ink);
+  min-height:34px;margin:4px 0 10px;
+}
+.fz-bubble-area{
+  position:relative;height:56vh;min-height:300px;max-height:460px;
+  background:var(--surface);border:2px solid var(--line);border-radius:16px;
+  overflow:hidden;
+}
+.fz-bubbles{position:absolute;inset:0}
+.fz-bubble{
+  position:absolute;bottom:0;width:64px;height:64px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%, rgba(255,255,255,.55), rgba(255,255,255,0) 45%), var(--accent);
+  color:var(--on-accent);font-weight:800;font-size:20px;border:none;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 6px 14px rgba(0,0,0,.18), inset 0 -4px 8px rgba(0,0,0,.15);
+  will-change:transform;touch-action:manipulation;
+}
+@keyframes fz-shake{
+  0%,100%{transform:translateX(0)}
+  25%{transform:translateX(-4px)}
+  75%{transform:translateX(4px)}
+}
+.fz-bubble-area.shake{animation:fz-shake .28s ease}
+
+/* ---------- Memory Match ---------- */
+.fz-mem-hud{
+  display:flex;justify-content:center;gap:16px;font-size:14px;font-weight:600;
+  color:var(--muted);margin-bottom:12px;
+}
+.fz-mem-hud b{color:var(--ink)}
+.fz-mem-grid{display:grid;gap:8px}
+.fz-mem-card{
+  position:relative;aspect-ratio:1;border-radius:12px;padding:4px;
+  border:2px solid var(--line);background:var(--surface-2);
+  display:flex;align-items:center;justify-content:center;
+  font-weight:700;color:var(--ink);transition:transform .1s, background .15s;
+  touch-action:manipulation;
+}
+.fz-mem-card:active{transform:scale(.96)}
+.fz-mem-back{font-size:22px;color:var(--muted)}
+.fz-mem-face{display:none;font-size:17px;line-height:1.1;text-align:center}
+.fz-mem-face.long{font-size:13px}
+.fz-mem-card.flipped{background:var(--accent-xl);border-color:var(--accent)}
+.fz-mem-card.flipped .fz-mem-back{display:none}
+.fz-mem-card.flipped .fz-mem-face{display:block}
+.fz-mem-card.matched{background:var(--ok-bg);border-color:var(--ok);color:var(--ok-ink)}
+
+/* ---------- Number Merge ---------- */
+.fz-merge-hud{
+  display:flex;justify-content:space-between;font-size:15px;font-weight:600;
+  color:var(--ink);margin-bottom:10px;
+}
+.fz-merge-wrap{display:flex;flex-direction:column;gap:14px;touch-action:none;user-select:none}
+.fz-merge-grid{
+  display:grid;gap:8px;padding:8px;border-radius:14px;
+  background:var(--surface);border:2px solid var(--line);
+}
+.fz-tile{
+  aspect-ratio:1;border-radius:10px;display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:24px;user-select:none;
+}
+.fz-tile-empty{background:var(--surface-2)}
+.fz-tile-sm{font-size:18px}
+.fz-tile-xs{font-size:14px}
+.fz-t1,.fz-t2{background:#eee4da;color:#776e65}
+.fz-t4{background:#ede0c8;color:#776e65}
+.fz-t8{background:#f2b179;color:#fff}
+.fz-t16{background:#f59563;color:#fff}
+.fz-t32{background:#f67c5f;color:#fff}
+.fz-t64{background:#f65e3b;color:#fff}
+.fz-t128{background:#edcf72;color:#fff}
+.fz-t256{background:#edcc61;color:#fff}
+.fz-t512{background:#edc850;color:#fff}
+.fz-t1024{background:#edc53f;color:#fff}
+.fz-t2048{background:#edc22e;color:#fff}
+.fz-merge-arrows{display:flex;flex-direction:column;align-items:center;gap:8px}
+.fz-arrow-row{display:flex;gap:8px}
+.fz-arrow{
+  width:56px;height:52px;border-radius:14px;border:2px solid var(--line);
+  background:var(--surface);color:var(--ink);font-size:20px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;touch-action:manipulation;
+}
+.fz-arrow:active{transform:scale(.94);background:var(--surface-2)}
+
+/* ---------- Pass & Play Duel ---------- */
+.fz-duel-score{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:15px;margin-bottom:12px}
+.fz-duel-p1{color:var(--accent-d)}
+.fz-duel-p2{color:var(--warn)}
+.fz-duel-round{color:var(--muted);font-weight:600;font-size:13px}
+.fz-duel-handoff{
+  text-align:center;padding:28px 18px;border-radius:16px;
+  border:2px dashed var(--line);background:var(--surface);margin-top:10px;
+}
+.fz-duel-handoff.p1{border-color:var(--accent);background:var(--accent-xl)}
+.fz-duel-handoff.p2{border-color:var(--warn);background:var(--warn-bg)}
+.fz-duel-who{font-size:24px;font-weight:800;margin-bottom:8px;color:var(--ink)}
+.fz-duel-handoff p{font-size:14px;color:var(--muted);margin-bottom:16px}
+.fz-duel-banner{
+  text-align:center;font-weight:700;padding:8px 12px;border-radius:999px;
+  margin-bottom:12px;font-size:14px;
+}
+.fz-duel-banner.p1{background:var(--accent-xl);color:var(--accent-d)}
+.fz-duel-banner.p2{background:var(--warn-bg);color:var(--warn-ink)}
+.fz-duel-final{display:flex;gap:12px;margin-bottom:16px}
+.fz-duel-final-p{
+  flex:1;text-align:center;padding:16px;border-radius:14px;
+  border:2px solid var(--line);background:var(--surface);
+}
+.fz-duel-final-p span{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.fz-duel-final-p b{font-size:30px;color:var(--ink)}
+.fz-duel-final-p.p1{border-color:var(--accent)}
+.fz-duel-final-p.p2{border-color:var(--warn)}
+
+.fz-tip{text-align:center;font-size:12px;color:var(--muted);margin-top:10px}
+button{touch-action:manipulation}
