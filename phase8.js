@@ -1182,10 +1182,10 @@
       <h2 class="section-title">Language & answer style</h2>
       <div class="install-settings-card ms-update-card">
         <p class="ms-update-meta">Language</p>
-        <div class="band-pills" id="p8-lang-pills">
+       <div class="band-pills" id="p8-lang-pills">
          ${[['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['hi', 'हिंदी'], ['ml', 'മലയാളം']].map(([v, l]) =>
-          `<button class="band-pill ${LANG === v ? 'selected' : ''}" data-p8-lang="${v}">${l}</button>`).join('')}
-         </div>
+        `<button class="band-pill ${LANG === v ? 'selected' : ''}" data-p8-lang="${v}">${l}</button>`).join('')}
+         </div>       
         <p class="ms-update-meta" style="margin-top:10px">Answer style</p>
         <div class="band-pills" id="p8-mode-pills">
           ${[['choice', 'Multiple choice'], ['mix', 'Mix keypad'], ['keypad', 'Number keypad']].map(([v, l]) =>
