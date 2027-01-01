@@ -1,0 +1,137 @@
+/* ============================================================
+   Phase 8 styles
+   ============================================================ */
+
+/* Numeric Keypad */
+.p8-kp-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 14px; }
+.p8-kp-display {
+  width: 100%; max-width: 220px; min-height: 58px; padding: 10px 16px;
+  border-radius: 14px; border: 2px solid var(--accent); background: var(--surface);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28px; font-weight: 800; color: var(--ink); letter-spacing: 2px;
+}
+.p8-kp-display.ok { border-color: var(--ok); background: var(--ok-bg); color: var(--ok-ink); }
+.p8-kp-display.bad { border-color: var(--bad); background: var(--bad-bg); color: var(--bad-ink); }
+.p8-kp-placeholder { color: var(--muted-2); }
+.p8-kp-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; max-width: 250px; }
+.p8-kp-btn {
+  padding: 14px 0; font-size: 20px; font-weight: 800; border-radius: 12px;
+  border: 2px solid var(--line); background: var(--surface); color: var(--ink);
+  touch-action: manipulation;
+}
+.p8-kp-btn:active:not(:disabled) { transform: scale(.95); background: var(--accent-xl); }
+.p8-kp-btn.fn { background: var(--surface-2); color: var(--accent-d); }
+.p8-kp-submit { max-width: 250px; }
+
+/* Solution modal */
+.p8-sol-modal { max-height: 90vh; overflow: auto; }
+.p8-sol-prompt { font-size: 18px; font-weight: 700; color: var(--ink); margin-bottom: 8px; }
+.p8-sol-steps { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 12px; }
+.p8-sol-step {
+  display: flex; align-items: flex-start; gap: 10px; padding: 10px;
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px;
+  font-size: 14px; color: var(--ink);
+}
+.p8-sol-num {
+  width: 22px; height: 22px; border-radius: 50%; background: var(--accent);
+  color: var(--on-accent); font-weight: 700; font-size: 12px;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.p8-sol-ans {
+  text-align: center; padding: 10px; border-radius: 10px;
+  background: var(--accent-xl); color: var(--accent-d); font-size: 16px; margin-bottom: 14px;
+}
+
+/* Insights chart */
+.p8-chart-svg { width: 100%; height: 130px; display: block; }
+
+/* 28-day calendar */
+.p8-cal {
+  display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px;
+  margin-bottom: 16px;
+}
+.p8-cal-cell {
+  aspect-ratio: 1; border-radius: 6px; background: var(--surface-2);
+  border: 1px solid var(--line); display: flex; align-items: center; justify-content: center;
+  font-size: 11px; color: var(--muted); font-weight: 600;
+}
+.p8-cal-cell.active { background: var(--ok); color: var(--ok-ink); border-color: var(--ok); font-weight: 800; }
+
+/* Badge book */
+.p8-badge-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
+.p8-badge {
+  background: var(--surface); border: 2px solid var(--line); border-radius: 14px;
+  padding: 12px; text-align: center;
+}
+.p8-badge.on { border-color: var(--ok); background: var(--ok-bg); }
+.p8-badge.off { opacity: .6; }
+.p8-badge-icon { font-size: 28px; margin-bottom: 4px; }
+.p8-badge-title { font-weight: 800; font-size: 14px; color: var(--ink); }
+.p8-badge-desc { font-size: 12px; color: var(--muted); margin: 2px 0 6px; }
+.p8-badge-state { font-size: 11px; font-weight: 700; color: var(--accent-d); }
+.p8-badge.on .p8-badge-state { color: var(--ok-ink); }
+
+/* Bingo */
+.p8-bingo-prompt {
+  font-size: 26px; font-weight: 800; text-align: center; color: var(--ink); margin: 6px 0 16px;
+}
+.p8-bingo-grid { display: grid; gap: 8px; max-width: 360px; margin: 0 auto 14px; }
+.p8-bingo-cell {
+  aspect-ratio: 1; border-radius: 12px; border: 2px solid var(--accent);
+  background: var(--surface); font-size: 20px; font-weight: 800; color: var(--ink);
+  touch-action: manipulation;
+}
+.p8-bingo-cell.marked {
+  background: var(--ok-bg); border-color: var(--ok); color: var(--ok-ink);
+  text-decoration: line-through; opacity: .85;
+}
+
+/* Number Line Hunter */
+.p8-scale-hud {
+  display: flex; justify-content: space-between; font-weight: 700; font-size: 14px;
+  margin-bottom: 10px; color: var(--ink);
+}
+.p8-nlh-line { position: relative; padding: 34px 8px 10px; margin: 18px 0 14px; }
+.p8-nlh-rail {
+  position: absolute; left: 12px; right: 12px; top: 22px; height: 4px;
+  background: var(--accent-d); border-radius: 999px;
+}
+.p8-nlh-ticks { display: flex; justify-content: space-between; align-items: flex-start; }
+.p8-nlh-tick {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  background: none; border: none; padding: 0 4px; color: var(--ink); font-weight: 700; font-size: 13px;
+}
+.p8-nlh-tick::before {
+  content: ''; width: 2px; height: 14px; background: var(--accent-d); display: block;
+}
+.p8-nlh-tick:active { transform: scale(1.1); color: var(--accent); }
+
+/* Boss Challenge */
+.p8-boss-card {
+  background: var(--surface); border: 2px solid var(--line); border-radius: 16px;
+  padding: 14px; text-align: center; margin-bottom: 14px;
+}
+.p8-boss-avatar { font-size: 48px; line-height: 1; margin-bottom: 6px; }
+.p8-boss-hp { height: 14px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-bottom: 6px; }
+.p8-boss-hp-fill { height: 100%; background: var(--bad); transition: width .3s; border-radius: 999px; }
+.p8-boss-meta { font-size: 13px; font-weight: 700; color: var(--muted); }
+
+/* Learning Paths */
+.p8-path-card {
+  background: var(--surface); border: 2px solid var(--line); border-radius: 16px;
+  padding: 14px; margin-bottom: 12px;
+}
+.p8-path-top { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.p8-path-icon { font-size: 28px; }
+.p8-path-title { font-weight: 800; font-size: 16px; color: var(--ink); }
+.p8-path-meta { font-size: 13px; color: var(--muted); }
+.p8-path-bar { height: 8px; background: var(--surface-2); border-radius: 999px; overflow: hidden; margin-bottom: 10px; }
+.p8-path-fill { height: 100%; background: var(--accent); border-radius: 999px; }
+
+/* Self-test modal */
+.p8-test-modal { max-height: 85vh; overflow: auto; }
+.p8-test-list { display: flex; flex-direction: column; gap: 4px; margin: 12px 0; max-height: 300px; overflow: auto; }
+.p8-test-row { font-size: 13px; padding: 4px 6px; border-radius: 6px; }
+.p8-test-row.ok { background: var(--ok-bg); color: var(--ok-ink); }
+.p8-test-row.bad { background: var(--bad-bg); color: var(--bad-ink); }
+
