@@ -1,4 +1,4 @@
-const CACHE = 'mathsprout-v11.8.0';
+const CACHE = 'mathsprout-v11.9.0';
 const ASSETS = [
   './',
   './index.html',
@@ -18,6 +18,8 @@ const ASSETS = [
   './funzone2.js',
   './update.css',
   './update.js',
+  './phase5.css',
+  './phase5.js',
   './manifest.json',
   './icons/icon-192.svg',
   './icons/icon-512.svg'
@@ -67,7 +69,6 @@ self.addEventListener('fetch', (event) => {
     url.pathname.endsWith('/sw.js') ||
     event.request.cache === 'no-store';
 
-  // Never serve sw.js checks or no-store requests from cache
   if (isSwOrCheck) {
     event.respondWith(
       fetch(event.request).catch(() => caches.match('./index.html'))
@@ -80,7 +81,6 @@ self.addEventListener('fetch', (event) => {
       if (cached) return cached;
       return fetch(event.request)
         .then((res) => {
-          // Cache successful same-origin responses lightly
           if (res && res.ok && url.origin === self.location.origin) {
             const clone = res.clone();
             caches.open(CACHE).then((c) => c.put(event.request, clone)).catch(() => {});
@@ -96,3 +96,4 @@ self.addEventListener('fetch', (event) => {
     })
   );
 });
+
