@@ -1,0 +1,165 @@
+/* ============================================================
+   Phase 5 styles
+   ============================================================ */
+
+/* ---------- Accessibility ---------- */
+:root[data-ms-fontsize="large"] #app { zoom: 1.1; }
+:root[data-ms-fontsize="xlarge"] #app { zoom: 1.22; }
+@supports not (zoom: 1) {
+  :root[data-ms-fontsize="large"] body { font-size: 19px; }
+  :root[data-ms-fontsize="xlarge"] body { font-size: 21px; }
+}
+html[data-ms-dyslexia="1"] body,
+html[data-ms-dyslexia="1"] button,
+html[data-ms-dyslexia="1"] input {
+  font-family: Verdana, "Trebuchet MS", Tahoma, sans-serif !important;
+  letter-spacing: 0.03em;
+  word-spacing: 0.06em;
+}
+html[data-ms-dyslexia="1"] body { line-height: 1.55; }
+html[data-ms-dyslexia="1"] .question { letter-spacing: 0.02em; }
+
+/* ---------- Home highlight cards ---------- */
+.ms5-highlights { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.ms5-card {
+  display: flex; align-items: center; gap: 12px; padding: 14px; width: 100%;
+  background: var(--surface); border: 2px solid var(--line); border-radius: var(--radius);
+  text-align: left; transition: transform .12s;
+}
+.ms5-card:active { transform: scale(.98); }
+.ms5-card.warn { border-color: var(--warn); background: var(--warn-bg); }
+.ms5-card.done { border-color: var(--ok); background: var(--ok-bg); }
+.ms5-card-icon {
+  width: 44px; height: 44px; border-radius: 12px; background: var(--accent-xl);
+  display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0;
+}
+.ms5-card-title { font-weight: 700; font-size: 15px; color: var(--ink); }
+.ms5-card-desc { font-size: 13px; color: var(--muted); }
+
+/* ---------- Explain-it-back chips ---------- */
+.ms5-explain { margin-bottom: 12px; }
+.ms5-explain-label { font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 6px; text-align: center; }
+.ms5-explain-chips { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.ms5-chip {
+  padding: 8px 14px; border-radius: 999px; border: 2px solid var(--line);
+  background: var(--surface); font-weight: 600; font-size: 14px; color: var(--ink);
+}
+.ms5-chip.correct { background: var(--ok-bg); border-color: var(--ok); color: var(--ok-ink); }
+.ms5-chip.wrong { background: var(--bad-bg); border-color: var(--bad); color: var(--bad-ink); }
+
+/* ---------- Fun Zone goal lines ---------- */
+.ms5-goal-line {
+  margin-top: 4px; font-size: 12px; color: var(--muted);
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+}
+.ms5-goal-line .ms5-goal-th { opacity: .85; }
+.ms5-stars-row {
+  display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 12px 0 18px;
+}
+.ms5-star {
+  padding: 8px 12px; border-radius: 12px; border: 2px solid var(--line);
+  background: var(--surface-2); font-size: 14px; font-weight: 700; color: var(--muted);
+}
+.ms5-star.on { border-color: var(--ok); background: var(--ok-bg); color: var(--ok-ink); }
+.ms5-star small { font-weight: 600; opacity: .8; }
+
+/* ---------- Balance the Scale ---------- */
+.ms5-scale-hud {
+  display: flex; justify-content: space-between; font-weight: 700; font-size: 14px;
+  color: var(--ink); margin-bottom: 12px;
+}
+.ms5-scale {
+  display: flex; align-items: center; gap: 12px; justify-content: center;
+  background: var(--surface); border: 2px solid var(--line); border-radius: 16px;
+  padding: 14px; margin-bottom: 14px;
+}
+.ms5-pan {
+  flex: 1; min-height: 110px; border-radius: 14px; border: 2px dashed var(--line);
+  background: var(--surface-2); padding: 10px; display: flex; flex-direction: column;
+  align-items: center; gap: 6px;
+}
+.ms5-pan.balanced { border-color: var(--ok); background: var(--ok-bg); border-style: solid; }
+.ms5-pan-label { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+.ms5-pan-weight { font-size: 30px; font-weight: 800; color: var(--accent-d); }
+.ms5-pan-chips { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
+.ms5-pan-empty { font-size: 12px; color: var(--muted); }
+.ms5-weight-chip {
+  padding: 4px 10px; border-radius: 999px; background: var(--accent);
+  color: var(--on-accent); font-weight: 700; font-size: 14px;
+}
+.ms5-scale-mid { font-size: 32px; }
+.ms5-weight-tray {
+  display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 10px;
+}
+.ms5-weight-btn {
+  min-width: 52px; padding: 12px 10px; border-radius: 12px; border: 2px solid var(--accent);
+  background: var(--surface); font-weight: 800; font-size: 16px; color: var(--accent-d);
+}
+.ms5-weight-btn:active { transform: scale(.95); }
+.ms5-weight-btn.undo { border-color: var(--warn); color: var(--warn-ink); background: var(--warn-bg); font-size: 14px; }
+.ms5-weight-btn.reset { border-color: var(--bad); color: var(--bad-ink); background: var(--bad-bg); font-size: 14px; }
+
+/* ---------- Pattern Bridge ---------- */
+.ms5-river {
+  display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;
+  padding: 18px 10px; margin-bottom: 14px; border-radius: 16px;
+  background: linear-gradient(180deg, var(--surface) 0%, var(--accent-xl) 100%);
+  border: 2px solid var(--line);
+}
+.ms5-stone {
+  width: 54px; height: 54px; border-radius: 50% 50% 45% 45%;
+  background: var(--surface); border: 3px solid var(--accent);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; font-weight: 800; color: var(--ink);
+  box-shadow: 0 4px 0 rgba(0,0,0,.12);
+}
+.ms5-stone.target {
+  border-style: dashed; color: var(--accent-d); background: var(--accent-xl);
+  font-size: 24px;
+}
+.ms5-stone.target.correct { border-style: solid; border-color: var(--ok); background: var(--ok-bg); color: var(--ok-ink); }
+.ms5-stone.target.wrong { border-color: var(--bad); background: var(--bad-bg); color: var(--bad-ink); }
+.ms5-pat-opt { font-size: 20px; }
+
+/* ---------- Worksheet & Report ---------- */
+.ms5-ws-head { text-align: center; margin-bottom: 14px; }
+.ms5-ws-head h2 { font-size: 20px; color: var(--accent-d); margin-bottom: 4px; }
+.ms5-ws-head p { font-size: 13px; color: var(--muted); }
+.ms5-ws-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
+.ms5-ws-q {
+  display: flex; align-items: baseline; gap: 8px; padding: 10px 12px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  font-size: 15px;
+}
+.ms5-ws-num { font-weight: 700; color: var(--accent-d); min-width: 22px; }
+.ms5-ws-prompt { flex: 1; }
+.ms5-ws-blank { color: var(--muted); white-space: nowrap; }
+.ms5-ws-key {
+  background: var(--surface-2); border: 1px dashed var(--line); border-radius: 12px;
+  padding: 12px; margin-bottom: 16px;
+}
+.ms5-ws-key h3 { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+.ms5-ws-key-list { display: flex; flex-wrap: wrap; gap: 10px; font-size: 14px; }
+.ms5-print-actions { display: flex; flex-direction: column; gap: 8px; }
+
+.ms5-report-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px;
+}
+.ms5-report-stat {
+  background: var(--surface); border: 2px solid var(--line); border-radius: 12px;
+  padding: 10px 12px; text-align: center;
+}
+.ms5-report-stat span { display: block; font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+.ms5-report-stat b { font-size: 20px; color: var(--accent-d); }
+.ms5-report-list { margin: 0 0 0 18px; font-size: 14px; line-height: 1.5; }
+
+.ms5-sub { font-size: 12px; color: var(--muted); }
+
+@media print {
+  .ms5-print-actions, #ms5-dash-print, .fz-tip { display: none !important; }
+  .ms5-ws-q { break-inside: avoid; border: 1px solid #ccc; }
+  .ms5-ws-key { border: 1px solid #999; background: #fff; }
+  .ms5-report-stat { border: 1px solid #999; }
+  .ms5-report-grid { gap: 6px; }
+}
+
