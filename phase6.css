@@ -1,0 +1,219 @@
+/* ============================================================
+   Phase 6 — Diagnostic Assessment styles
+   ============================================================ */
+
+/* ---------- Home diagnostic card ---------- */
+.ms6-diag-card {
+  border-color: var(--accent);
+  background: linear-gradient(135deg, var(--surface) 0%, var(--accent-xl) 100%);
+}
+.ms6-diag-card .ms5-card-icon {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.ms6-diag-card.done {
+  border-color: var(--ok);
+  background: linear-gradient(135deg, var(--surface) 0%, var(--ok-bg) 100%);
+}
+
+/* ---------- Intro ---------- */
+.ms6-intro {
+  text-align: center;
+  padding: 12px 4px 0;
+}
+.ms6-intro-icon {
+  font-size: 56px;
+  line-height: 1;
+  margin-bottom: 8px;
+}
+.ms6-intro-title {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--accent-d);
+  margin-bottom: 8px;
+}
+.ms6-intro-desc {
+  font-size: 15px;
+  color: var(--ink);
+  line-height: 1.5;
+  margin-bottom: 16px;
+  padding: 0 6px;
+}
+.ms6-intro-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  font-size: 14px;
+  color: var(--ink);
+}
+.ms6-intro-strands {
+  text-align: left;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+}
+.ms6-intro-strands-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .5px;
+  margin-bottom: 8px;
+}
+.ms6-intro-strands-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ms6-strand-pill {
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--accent-xl);
+  color: var(--accent-d);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ---------- Question ---------- */
+.ms6-q-progress {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.ms6-q-progress-bar {
+  flex: 1;
+  height: 10px;
+  background: var(--accent-xl);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.ms6-q-progress-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 999px;
+  transition: width .25s ease;
+}
+.ms6-q-progress-text {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent-d);
+  min-width: 46px;
+  text-align: right;
+}
+.ms6-q-strand {
+  display: inline-block;
+  margin: 0 auto 10px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--accent-xl);
+  color: var(--accent-d);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  width: 100%;
+  max-width: 260px;
+  display: flex;
+  justify-content: center;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* ---------- Result ---------- */
+.ms6-result-hero {
+  text-align: center;
+  margin-bottom: 16px;
+}
+.ms6-result-title {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--accent-d);
+  margin-bottom: 4px;
+}
+.ms6-result-section {
+  margin-bottom: 16px;
+}
+.ms6-section-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: .6px;
+  margin-bottom: 10px;
+}
+
+.ms6-strand-row {
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+.ms6-strand-row-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.ms6-strand-name {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.ms6-strand-label {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+.ms6-strand-bad { background: var(--bad-bg); color: var(--bad-ink); }
+.ms6-strand-warn { background: var(--warn-bg); color: var(--warn-ink); }
+.ms6-strand-accent { background: var(--accent-xl); color: var(--accent-d); }
+.ms6-strand-ok { background: var(--ok-bg); color: var(--ok-ink); }
+
+.ms6-strand-bar {
+  height: 8px;
+  background: var(--surface-2);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 4px;
+}
+.ms6-strand-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width .3s ease;
+}
+.ms6-strand-fill-bad { background: var(--bad); }
+.ms6-strand-fill-warn { background: var(--warn); }
+.ms6-strand-fill-accent { background: var(--accent); }
+.ms6-strand-fill-ok { background: var(--ok); }
+
+.ms6-strand-count {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.ms6-award-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ms6-award-pill {
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  border: 1px solid var(--warn-border);
+  font-size: 13px;
+  font-weight: 700;
+}
+
