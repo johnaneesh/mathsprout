@@ -93,6 +93,25 @@
       correct: 'ശരി!', notQuite: 'ഏകദേശം ശരി — ഉത്തരം:', showSolution: 'പൂർണ്ണ പരിഹാരം കാണുക',
       playAgain: 'വീണ്ടും കളിക്കുക', back: 'പിന്നോട്ട്', start: 'ആരംഭിക്കുക'
     }
+     fr: {
+  appTitle: 'MathSprout',
+  practice: 'Pratiquer les compétences', practiceSub: 'Adaptatif, basé sur la maîtrise',
+  nextSteps: 'Étapes suivantes', nextStepsSub: 'Défis, médailles et certificat',
+  minuteMath: 'Maths minute', minuteMathSub: 'secondes de fluidité',
+  trickLib: 'Astuces mathématiques', trickLibSub: 'Voir pourquoi ça marche',
+  dashboard: 'Tableau de bord parent', dashboardSub: 'Progrès et activités',
+  settings: 'Paramètres', settingsSub: 'Thème, profils, voix, sauvegarde',
+  funZone: 'Espace jeux', funZoneSub: 'Jeux et défis maths',
+  paths: 'Parcours d’apprentissage', pathsSub: 'Étapes guidées',
+  boss: 'Défi du Boss', bossSub: 'Battre le monstre des maths',
+  badges: 'Livre des badges', badgesSub: 'Autocollants et calendrier de série',
+  insights: 'Statistiques', insightsSub: 'Graphiques et export CSV',
+  diagnostic: 'Évaluation diagnostique', diagnosticSub: 'Trouver ton niveau',
+  daily: 'Défi du jour', dailySub: '6 questions mixtes',
+  readAloud: 'Lire à voix haute', next: 'Suivant', finish: 'Terminer', home: 'Accueil',
+  correct: 'Bravo !', notQuite: 'Presque — réponse :', showSolution: 'Voir la solution complète',
+  playAgain: 'Rejouer', back: 'Retour', start: 'Commencer'
+}
   };
 
   let LANG = Store._get('ms_lang') || 'en';
@@ -1163,9 +1182,9 @@
       <div class="install-settings-card ms-update-card">
         <p class="ms-update-meta">Language</p>
         <div class="band-pills" id="p8-lang-pills">
-          ${[['en', 'English'], ['es', 'Español'], ['hi', 'हिंदी'], ['ml', 'മലയാളം']].map(([v, l]) =>
-            `<button class="band-pill ${LANG === v ? 'selected' : ''}" data-p8-lang="${v}">${l}</button>`).join('')}
-        </div>
+         ${[['en', 'English'], ['es', 'Español'], ['fr', 'Français'], ['hi', 'हिंदी'], ['ml', 'മലയാളം']].map(([v, l]) =>
+          `<button class="band-pill ${LANG === v ? 'selected' : ''}" data-p8-lang="${v}">${l}</button>`).join('')}
+         </div>
         <p class="ms-update-meta" style="margin-top:10px">Answer style</p>
         <div class="band-pills" id="p8-mode-pills">
           ${[['choice', 'Multiple choice'], ['mix', 'Mix keypad'], ['keypad', 'Number keypad']].map(([v, l]) =>
