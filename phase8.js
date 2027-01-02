@@ -966,76 +966,62 @@
   // ============================================================
   let BOSS = null;
 
-  function startBoss() {
-    const pid = pidNow();
-    if (!pid) return;
-    const progress = Profiles.progress(pid);
-    const band = currentBand();
-    const mastered = Object.keys(SKILLS).filter((k) => skillLevel(getSkill(progress, k)) >= 1);
-    let pool = mastered.length ? mastered : Object.keys(SKILLS).filter((k) => SKILLS[k].band === band && isUnlocked(progress, k));
-    if (!pool.length) pool = ['count_1_5'];
+  function setupBoss() {
+  const pid = pidNow();
+  if (!pid) return null;
+  const progress = Profiles.progress(pid);
+  const band = currentBand();
+  const mastered = Object.keys(SKILLS).filter((k) => skillLevel(getSkill(progress, k)) >= 1);
+  let pool = mastered.length
+    ? mastered
+    : Object.keys(SKILLS).filter((k) => SKILLS[k].band === band && isUnlocked(progress, k));
+  if (!pool.length) pool = ['count_1_5'];
 
-    const qs = [];
-    let bag = shuffle(pool);
-    let bi = 0;
-    for (let i = 0; i < 10; i++) {
-      if (bi >= bag.length) { bag = shuffle(pool); bi = 0; }
-      const k = bag[bi++];
-      const lvl = Math.max(2, Math.min(3, skillLevel(getSkill(progress, k)) + 1));
-      const q = generateQuestion(k, { fast: band !== '3-5', level: lvl, distractor: true, wordProblem: lvl >= 3 });
-      if (q) { q.challengeLevel = lvl; qs.push(q); }
-    }
-    BOSS = {
-      hp: 10,
-      maxHp: 10,
-      wrong: 0,
-      maxWrong: 3,
-      qs,
-      index: 0,
-      answered: false,
-      picked: null,
-      phase: 'play',
-      won: false
-    };
-    nav('boss');
+  const qs = [];
+  let bag = shuffle(pool);
+  let bi = 0;
+  for (let i = 0; i < 10; i++) {
+    if (bi >= bag.length) { bag = shuffle(pool); bi = 0; }
+    const k = bag[bi++];
+    const lvl = Math.max(2, Math.min(3, skillLevel(getSkill(progress, k)) + 1));
+    const q = generateQuestion(k, { fast: band !== '3-5', level: lvl, distractor: true, wordProblem: lvl >= 3 });
+    if (q) { q.challengeLevel = lvl; qs.push(q); }
+  }
+  if (!qs.length) {
+    const fallback = generateQuestion('count_1_5', { fast: true });
+    if (fallback) qs.push(fallback);
   }
 
-  function renderBoss() {
-    const app = $('#app');
-    const b = BOSS;
-    if (!b) return nav('home');
+  BOSS = {
+    hp: 10,
+    maxHp: 10,
+    wrong: 0,
+    maxWrong: 3,
+    qs,
+    index: 0,
+    answered: false,
+    picked: null,
+    phase: 'play',
+    won: false
+  };
+  return BOSS;
+}
 
-    if (b.phase === 'end') {
-      const pid = pidNow();
-      if (b.won) Store._set('boss_win_' + pid, '1');
-      app.innerHTML = `
-        <header class="header">
-          <button class="back" data-nav="home">←</button>
-          <h1>Boss Challenge</h1>
-          <span class="header-slot"></span>
-        </header>
-        <main class="container">
-          <div class="mm-end-emoji">${b.won ? '🏆' : '👾'}</div>
-          <div class="question">${b.won ? 'Boss defeated!' : 'Boss got away!'}</div>
-          <p class="subtitle">${b.won ? 'Amazing maths power!' : 'Try again to earn the Boss Slayer badge.'}</p>
-          <button class="primary" id="p8-boss-again">Try again</button>
-          <button class="secondary" data-nav="home">Home</button>
-        </main>`;
-      document.getElementById('p8-boss-again')?.addEventListener('click', () => startBoss());
-      return;
-    }
+function startBoss() {
+  if (!setupBoss()) return nav('home');
+  nav('boss');
+}
 
-    const q = b.qs[b.index];
-    if (!q) { b.phase = 'end'; b.won = b.hp <= 0; return renderBoss(); }
-    const opts = q.options.map((o) => {
-      let cls = '';
-      if (b.answered) {
-        if (o.value === q.answer) cls = 'correct';
-        else if (o.value === b.picked) cls = 'wrong';
-      }
-      return `<button class="opt-btn ${cls}" data-boss-opt="${o.value}" ${b.answered ? 'disabled' : ''}>${o.label}</button>`;
-    }).join('');
+function renderBoss() {
+  const app = $('#app');
+  if (!BOSS) {
+    if (!setupBoss()) return nav('home');
+  }
+  const b = BOSS;
 
+  if (b.phase === 'end') {
+    const pid = pidNow();
+    if (b.won) Store._set('boss_win_' + pid, '1');
     app.innerHTML = `
       <header class="header">
         <button class="back" data-nav="home">←</button>
@@ -1043,25 +1029,56 @@
         <span class="header-slot"></span>
       </header>
       <main class="container">
-        <div class="p8-boss-card">
-          <div class="p8-boss-avatar">${b.hp > 6 ? '👾' : b.hp > 3 ? '😡' : '💀'}</div>
-          <div class="p8-boss-hp">
-            <div class="p8-boss-hp-fill" style="width:${Math.max(0, (b.hp / b.maxHp) * 100)}%"></div>
-          </div>
-          <div class="p8-boss-meta">HP ${b.hp}/${b.maxHp} · Wrong ${b.wrong}/${b.maxWrong}</div>
-        </div>
-        <div class="question">${q.prompt}</div>
-        <div class="options">${opts}</div>
-        ${b.answered ? `<div class="msg ${b.picked === q.answer ? 'ok' : 'try'}">${b.picked === q.answer ? 'Hit! Boss loses 1 HP' : 'Miss! Boss attacks'}</div>` : ''}
-        ${b.answered ? `<button class="primary" id="p8-boss-next">Next</button>` : ''}
+        <div class="mm-end-emoji">${b.won ? '🏆' : '👾'}</div>
+        <div class="question">${b.won ? 'Boss defeated!' : 'Boss got away!'}</div>
+        <p class="subtitle">${b.won ? 'Amazing maths power!' : 'Try again to earn the Boss Slayer badge.'}</p>
+        <button class="primary" id="p8-boss-again">Try again</button>
+        <button class="secondary" data-nav="home">Home</button>
       </main>`;
-    document.getElementById('p8-boss-next')?.addEventListener('click', () => {
-      b.index++;
-      b.answered = false;
-      b.picked = null;
-      renderBoss();
-    });
+    document.getElementById('p8-boss-again')?.addEventListener('click', () => startBoss());
+    return;
   }
+
+  const q = b.qs[b.index];
+  if (!q) { b.phase = 'end'; b.won = b.hp <= 0; return renderBoss(); }
+  const opts = q.options.map((o) => {
+    let cls = '';
+    if (b.answered) {
+      if (o.value === q.answer) cls = 'correct';
+      else if (o.value === b.picked) cls = 'wrong';
+    }
+    return `<button class="opt-btn ${cls}" data-boss-opt="${o.value}" ${b.answered ? 'disabled' : ''}>${o.label}</button>`;
+  }).join('');
+
+  app.innerHTML = `
+    <header class="header">
+      <button class="back" data-nav="home">←</button>
+      <h1>Boss Challenge</h1>
+      <span class="header-slot"></span>
+    </header>
+    <main class="container">
+      <div class="p8-boss-card">
+        <div class="p8-boss-avatar">${b.hp > 6 ? '👾' : b.hp > 3 ? '😡' : '💀'}</div>
+        <div class="p8-boss-hp">
+          <div class="p8-boss-hp-fill" style="width:${Math.max(0, (b.hp / b.maxHp) * 100)}%"></div>
+        </div>
+        <div class="p8-boss-meta">HP ${b.hp}/${b.maxHp} · Wrong ${b.wrong}/${b.maxWrong}</div>
+      </div>
+      <div class="question">${q.prompt}</div>
+      <div class="options">${opts}</div>
+      ${b.answered ? `<div class="msg ${b.picked === q.answer ? 'ok' : 'try'}">${b.picked === q.answer ? 'Hit! Boss loses 1 HP' : 'Miss! Boss attacks'}</div>` : ''}
+      ${b.answered ? `<button class="primary" id="p8-boss-next">Next</button>` : ''}
+    </main>`;
+  document.getElementById('p8-boss-next')?.addEventListener('click', () => {
+    b.index++;
+    b.answered = false;
+    b.picked = null;
+    renderBoss();
+  });
+}
+  
+
+  
 
   // ---------- Learning Paths ----------
   const PATHS = [
