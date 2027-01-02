@@ -539,32 +539,67 @@
     },
 
     mental_strategies(opts = {}) {
-      const mode = pick(['round_add', 'round_sub', 'partition']);
-      let prompt, answer, hints;
-      if (mode === 'round_add') {
-        const a = rng(28, 68), b = rng(18, 39);
-        answer = a + b;
-        prompt = `${a} + ${b} = ?`;
-        hints = ['Round to the nearest 10, then adjust.', `${a} ≈ ${Math.round(a / 10) * 10}.`, `${a} + ${b} = ${answer}.`];
-      } else if (mode === 'round_sub') {
-        const a = rng(52, 96), b = rng(18, 39);
-        answer = a - b;
-        prompt = `${a} − ${b} = ?`;
-        hints = ['Round the second number, then adjust.', 'Count up or round & subtract.', `${a} − ${b} = ${answer}.`];
-      } else {
-        const a = rng(12, 39), b = rng(3, 9);
-        answer = a * b;
-        prompt = `${a} × ${b} = ?`;
-        hints = [`Split ${a} into tens and ones.`, 'Multiply each part and add.', `${a} × ${b} = ${answer}.`];
-      }
-      return {
-        prompt, voice: prompt,
-        visual: opts.fast ? { type: 'none', data: {} } : { type: 'numberline', data: { min: 0, max: 100, start: a, steps: mode === 'round_sub' ? -b : b } },
-        options: numOptions(answer, Math.max(1, answer - 20), answer + 20, 4, opts),
-        answer, hints
-      };
-    },
+  const mode = pick(['round_add', 'round_sub', 'partition']);
+  let a = 0, b = 0, prompt = '', answer = 0, hints = [];
+  if (mode === 'round_add') {
+    a = rng(28, 68); b = rng(18, 39);
+    answer = a + b;
+    prompt = `${a} + ${b} = ?`;
+    hints = ['Round to the nearest 10, then adjust.', `${a} ≈ ${Math.round(a / 10) * 10}.`, `${a} + ${b} = ${answer}.`];
+  } else if (mode === 'round_sub') {
+    a = rng(52, 96); b = rng(18, 39);
+    answer = a - b;
+    prompt = `${a} − ${b} = ?`;
+    hints = ['Round the second number, then adjust.', 'Count up or round & subtract.', `${a} − ${b} = ${answer}.`];
+  } else {
+    a = rng(12, 39); b = rng(3, 9);
+    answer = a * b;
+    prompt = `${a} × ${b} = ?`;
+    hints = [`Split ${a} into tens and ones.`, 'Multiply each part and add.', `${a} × ${b} = ${answer}.`];
+  }
+  return {
+    prompt, voice: prompt,
+    visual: opts.fast ? { type: 'none', data: {} } : { type: 'numberline', data: { min: 0, max: 100, start: a, steps: mode === 'round_sub' ? -b : b } },
+    options: numOptions(answer, Math.max(1, answer - 20), answer + 20, 4, opts),
+    answer, hints
+  };
+},
 
+mixed_word_steps(opts = {}) {
+  const mode = pick(['boxes', 'shop']);
+  if (mode === 'boxes') {
+    const boxes = rng(2, 4), packs = rng(3, 6), per = rng(4, 8);
+    const answer = boxes * packs * per;
+    return {
+      prompt: `There are ${boxes} boxes. Each box has ${packs} packs. Each pack has ${per} pencils. How many pencils in all?`,
+      voice: `Three-step problem: ${boxes} boxes, ${packs} packs each, ${per} pencils each.`,
+      visual: opts.fast ? { type: 'none', data: {} } : { type: 'array', data: { rows: boxes * packs, cols: Math.min(per, 8) } },
+      options: numOptions(answer, Math.max(1, answer - 30), answer + 30, 4, opts),
+      answer,
+      hints: [
+        `Step 1: ${boxes} × ${packs} = ${boxes * packs} packs.`,
+        `Step 2: ${boxes * packs} × ${per} = ${answer}.`,
+        `Answer: ${answer}.`
+      ]
+    };
+  }
+  const price = rng(15, 45), qty = rng(2, 4);
+  const total = price * qty;
+  const paid = Math.max(100, Math.ceil((total + 5) / 50) * 50);
+  const change = paid - total;
+  return {
+    prompt: `A toy costs ${price}p. You buy ${qty} toys and pay with ${paid}p. How much change?`,
+    voice: `A toy costs ${price} pence. Buy ${qty} and pay ${paid} pence.`,
+    visual: { type: 'none', data: {} },
+    options: numOptions(change, 1, 100, 4, opts),
+    answer: change,
+    hints: [
+      `Step 1: ${price} × ${qty} = ${total}p.`,
+      `Step 2: ${paid} − ${total} = ${change}p.`,
+      `Answer: ${change}p.`
+    ]
+  };
+},
     missing_mul_div(opts = {}) {
       const a = rng(2, 9), b = rng(2, 9);
       const prod = a * b;
@@ -583,41 +618,7 @@
       };
     },
 
-    mixed_word_steps(opts = {}) {
-      const mode = pick(['boxes', 'shop']);
-      if (mode === 'boxes') {
-        const boxes = rng(2, 4), packs = rng(3, 6), per = rng(4, 8);
-        const answer = boxes * packs * per;
-        return {
-          prompt: `There are ${boxes} boxes. Each box has ${packs} packs. Each pack has ${per} pencils. How many pencils in all?`,
-          voice: `Three-step problem: ${boxes} boxes, ${packs} packs each, ${per} pencils each.`,
-          visual: opts.fast ? { type: 'none', data: {} } : { type: 'array', data: { rows: boxes * packs, cols: Math.min(per, 8) } },
-          options: numOptions(answer, Math.max(1, answer - 30), answer + 30, 4, opts),
-          answer,
-          hints: [
-            `Step 1: ${boxes} × ${packs} = ${boxes * packs} packs.`,
-            `Step 2: ${boxes * packs} × ${per} = ${answer}.`,
-            `Answer: ${answer}.`
-          ]
-        };
-      }
-      const price = rng(15, 45), qty = rng(2, 4), paid = pick([100, 200]);
-      const total = price * qty;
-      const change = paid - total;
-      if (change < 0) return Generators.mixed_word_steps(opts);
-      return {
-        prompt: `A toy costs ${price}p. You buy ${qty} toys and pay with ${paid}p. How much change?`,
-        voice: `A toy costs ${price} pence. Buy ${qty} and pay ${paid} pence.`,
-        visual: { type: 'none', data: {} },
-        options: numOptions(change, 1, 100, 4, opts),
-        answer,
-        hints: [
-          `Step 1: ${price} × ${qty} = ${total}p.`,
-          `Step 2: ${paid} − ${total} = ${change}p.`,
-          `Answer: ${change}p.`
-        ]
-      };
-    },
+    
 
     frac_compare_diff(opts = {}) {
       const pairs = [
